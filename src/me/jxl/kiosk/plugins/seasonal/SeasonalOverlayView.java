@@ -69,7 +69,7 @@ final class SeasonalOverlayView extends View {
     private float sizeScale = 1.0f;
     private float balloonSizeScale = 1.0f;
     private boolean landingPileEnabled = false;
-    private int activeParticleCount = 70;
+    private int activeParticleCount = 140;
     private boolean balloonTopGatherEnabled = false;
     private boolean nightMode = false;
     private int nightTint = Color.WHITE;
@@ -323,6 +323,10 @@ final class SeasonalOverlayView extends View {
                         float eggRadius = effectiveRadiusPx(i);
                         float landingY = 1f - (eggRadius * 0.92f) / h;
                         if (y[i] >= landingY) {
+                            if (!landingPileEnabled) {
+                                resetParticle(i, false);
+                                continue;
+                            }
                             y[i] = landingY;
                             vyDpPerSec[i] = 0f;
                             easterSettled[i] = true;
