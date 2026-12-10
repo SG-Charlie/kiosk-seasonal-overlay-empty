@@ -4,8 +4,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.view.View;
 import java.time.LocalDate;
-import java.time.MonthDay;
-import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -25,14 +23,11 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile int nightTint = Color.WHITE;
 
     private volatile String configuredSeason = "Auto";
-    private volatile boolean landingPileEnabled = false;
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String birthdayRaw = "";
-    private volatile boolean overrideDateEnabled = false;
-    private volatile String overrideDateRaw = "12-25";
 
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> sizeScales =
         new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
@@ -94,7 +89,6 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         if (settings != null) {
             Object mode = settings.get("seasonMode");
             if (mode instanceof String) configuredSeason = (String) mode;
-            landingPileEnabled = Boolean.TRUE.equals(settings.get("landingPileEnabled"));
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.SNOW, "snow");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.LEAVES, "leaves");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
@@ -105,9 +99,6 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonSizeScale = parseSizeScale(settings.get("balloonSize"));
             Object bday = settings.get("birthdayDate");
             if (bday instanceof String) birthdayRaw = ((String) bday).trim();
-            overrideDateEnabled = Boolean.TRUE.equals(settings.get("overrideDateEnabled"));
-            Object dateVal = settings.get("overrideDate");
-            if (dateVal instanceof String) overrideDateRaw = ((String) dateVal).trim();
 
             sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, parseSizeScale(settings.get("snowSize")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSize")));
@@ -157,40 +148,11 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         } else if ("Off".equalsIgnoreCase(choice)) {
             resolved = SeasonalOverlayView.SeasonMode.NONE;
         } else {
-            resolved = resolveSeason(effectiveDate(), birthdayRaw);
+            resolved = resolveSeason(LocalDate.now(), birthdayRaw);
         }
         activeSeason = resolved;
         Float scale = sizeScales.get(resolved);
         activeSizeScale = (scale == null) ? 1.0f : scale;
-    }
-
-    private LocalDate effectiveDate() {
-        LocalDate today = LocalDate.now();
-        if (!overrideDateEnabled || overrideDateRaw == null || overrideDateRaw.isEmpty()) {
-            return today;
-        }
-        MonthDay parsedMd = parseMonthDay(overrideDateRaw);
-        if (parsedMd != null) {
-            return parsedMd.atYear(today.getYear());
-        }
-        try {
-            return LocalDate.parse(overrideDateRaw);
-        } catch (DateTimeParseException ignored) {
-            return today;
-        }
-    }
-
-    private MonthDay parseMonthDay(String raw) {
-        if (raw == null) return null;
-        String trimmed = raw.trim();
-        if (trimmed.length() == 5 && trimmed.charAt(2) == '-') {
-            try {
-                return MonthDay.parse("--" + trimmed);
-            } catch (DateTimeParseException ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 
     static SeasonalOverlayView.SeasonMode resolveSeason(LocalDate date, String birthdayMmDd) {
@@ -206,9 +168,6 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             } catch (DateTimeParseException ignored) {}
         }
 
-        if (md.compareTo(MonthDay.of(12, 30)) >= 0 || md.compareTo(MonthDay.of(1, 3)) <= 0) {
-            return SeasonalOverlayView.SeasonMode.FIREWORKS;
-        }
         if (md.getMonthValue() == 10) {
             return SeasonalOverlayView.SeasonMode.HALLOWEEN;
         }
@@ -226,7 +185,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
-        boolean pile = Boolean.TRUE.equals(landingByMode.get(mode)) || landingPileEnabled;
+        boolean pile = Boolean.TRUE.equals(landingByMode.get(mode));
         int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140;
         boolean topGather = balloonTopGatherEnabled;
         if (view != null) {
@@ -316,7 +275,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSeasonMode(activeSeason);
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
-                    view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
+                    view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setNightAppearance(nightMode, nightTint);
