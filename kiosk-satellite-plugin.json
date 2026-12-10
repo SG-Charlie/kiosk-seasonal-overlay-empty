@@ -1,841 +1,163 @@
 {
   "schemaVersion": 1,
-  "id": "hello-world",
-  "name": "Hello World",
-  "version": "1.1.0",
+  "id": "seasonal-effects",
+  "name": "Seasonal Effects Overlay",
+  "version": "0.3.7",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
-  "entryClass": "me.jxl.kiosk.plugins.hello.HelloWorldPlugin",
-  "description": "A sample plugin that showcases the SDK capabilities. Use this plugin as a starting point for your own.",
-  "author": "jxlarrea",
-  "license": "Apache-2.0",
+  "entryClass": "me.jxl.kiosk.plugins.seasonal.SeasonalOverlayPlugin",
+  "description": "Draws seasonal, holiday, and birthday animations as a touch-through top-layer overlay over Kiosk Satellite screensavers.",
+  "author": "SG-Charlie",
+  "license": "MIT",
   "capabilities": [
     "overlay",
-    "entities",
-    "shizuku",
     "screensaver",
-    "screensaver.mode",
-    "host.read",
-    "host.control",
-    "ha",
-    "voice.skin",
-    "voice.text",
-    "camera",
-    "barcode",
-    "ma",
-    "player"
+    "host.read"
   ],
-  "icon": "icon.png",
-  "voiceSkinThumbnail": "voice-skin.webp",
   "settings": [
     {
-      "key": "message",
-      "type": "string",
-      "title": "Greeting",
-      "default": "Hello from a Kiosk Satellite plugin!",
-      "group": "Greeting window",
-      "description": "Text input: the message in the floating window."
-    },
-    {
-      "key": "showOnStart",
-      "type": "boolean",
-      "title": "Show window when enabled",
-      "default": false,
-      "group": "Greeting window",
-      "description": "Toggle: open the floating window when the plugin starts."
-    },
-    {
-      "key": "showChart",
-      "type": "boolean",
-      "title": "Show demo chart",
-      "default": false,
-      "group": "Chart demo",
-      "description": "Display simulated data in the plugin subpage."
-    },
-    {
-      "key": "chartType",
+      "key": "seasonMode",
+      "title": "Active effect",
       "type": "select",
-      "title": "Chart type",
-      "default": "Line",
       "options": [
-        "Line",
-        "Bar"
+        "Auto",
+        "Snow",
+        "Leaves",
+        "Halloween",
+        "Fireworks",
+        "Easter",
+        "Birthday",
+        "Off"
       ],
-      "group": "Chart demo",
-      "description": "Display samples as lines or grouped bars."
+      "default": "Auto",
+      "group": "Effect & dates",
+      "description": "Auto chooses an effect from the current or test date. Christmas dates use Snow."
     },
     {
-      "key": "chartSize",
+      "key": "landingPileEnabled",
+      "title": "Landing strip along bottom",
+      "type": "boolean",
+      "default": false,
+      "group": "Effect & dates",
+      "description": "Show a thin gathering of particles along the lower edge as if landing."
+    },
+    {
+      "key": "balloonTopGatherEnabled",
+      "title": "Gather balloons at top (Birthday)",
+      "type": "boolean",
+      "default": false,
+      "group": "Birthday options",
+      "description": "Show a gathering of colorful balloons along the top edge during Birthday."
+    },
+    {
+      "key": "balloonSize",
+      "title": "Birthday balloon size",
       "type": "select",
-      "title": "Chart size",
-      "default": "Regular",
       "options": [
-        "Regular",
-        "Mini"
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "group": "Chart demo",
-      "description": "Use a full chart with axes or a compact mini chart."
+      "default": "Medium",
+      "group": "Birthday options",
+      "description": "Adjusts the size of Birthday balloons."
     },
     {
-      "key": "amplitude",
-      "type": "number",
-      "title": "Amplitude",
-      "default": 60,
-      "min": 0,
-      "max": 100,
-      "step": 5,
-      "unit": "%",
-      "group": "Chart demo",
-      "description": "Slider: adjust the height of new simulated samples."
+      "key": "birthdayDate",
+      "title": "Birthday date (MM-DD)",
+      "type": "string",
+      "default": "",
+      "group": "Effect & dates",
+      "description": "Optional MM-DD birthday (for example 07-14) to trigger Birthday in Auto mode."
     },
     {
-      "key": "pattern",
+      "key": "overrideDateEnabled",
+      "title": "Override date",
+      "type": "boolean",
+      "default": false,
+      "group": "Effect & dates",
+      "description": "Use the test date below instead of the kiosk clock in Auto mode."
+    },
+    {
+      "key": "overrideDate",
+      "title": "Test date (YYYY-MM-DD or MM-DD)",
+      "type": "string",
+      "default": "12-25",
+      "group": "Effect & dates",
+      "description": "Date used when Override date is on, such as 2026-10-31, 12-25, or 01-01."
+    },
+    {
+      "key": "snowSize",
+      "title": "Snow particle size",
       "type": "select",
-      "title": "Pattern",
-      "default": "Sine",
       "options": [
-        "Sine",
-        "Triangle"
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "group": "Chart demo",
-      "description": "Selection: choose the shape of new simulated samples."
+      "default": "Medium",
+      "group": "Particle sizes"
     },
     {
-      "key": "seriesColor",
-      "type": "color",
-      "title": "Series color",
-      "default": "#1976D2",
-      "group": "Chart demo",
-      "description": "Color picker: set the Wave series color."
-    },
-    {
-      "key": "shizukuDemo",
-      "type": "boolean",
-      "title": "Enable Shizuku demo",
-      "default": false,
-      "group": "Shizuku demo",
-      "description": "Read a device diagnostic through Shizuku every 10 seconds. Results appear in Readings."
-    },
-    {
-      "key": "shizukuDiagnostic",
+      "key": "leavesSize",
+      "title": "Leaves particle size",
       "type": "select",
-      "title": "Diagnostic",
-      "default": "Process identity",
       "options": [
-        "Process identity",
-        "Android version",
-        "Kernel version"
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "group": "Shizuku demo",
-      "description": "Choose the read-only command to run after granting Shizuku access."
+      "default": "Medium",
+      "group": "Particle sizes"
     },
     {
-      "key": "showStatusTile",
-      "type": "boolean",
-      "title": "Show status tile",
-      "default": false,
-      "group": "Status tile demo",
-      "description": "Toggle: publish a Hello World tile on the Remote Admin Overview Status panel."
-    },
-    {
-      "key": "statusLevel",
+      "key": "halloweenSize",
+      "title": "Halloween particle size",
       "type": "select",
-      "title": "Tile level",
-      "default": "Healthy",
       "options": [
-        "Healthy",
-        "Attention",
-        "Problem",
-        "Muted"
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "group": "Status tile demo",
-      "description": "Selection: the dot color. Healthy is green, Attention amber, Problem red and Muted gray."
+      "default": "Medium",
+      "group": "Particle sizes"
     },
     {
-      "key": "statusText",
-      "type": "string",
-      "title": "Tile text",
-      "default": "Simulated data flowing",
-      "group": "Status tile demo",
-      "description": "Text input: the one-line state under the tile title, up to 80 characters."
-    },
-    {
-      "key": "showKeys",
-      "type": "boolean",
-      "title": "Show hardware keys",
-      "default": false,
-      "group": "Hardware keys demo",
-      "description": "Subscribe to hardware key presses. The last key appears in Readings."
-    },
-    {
-      "key": "showVoice",
-      "type": "boolean",
-      "title": "Show Voice Satellite state",
-      "default": false,
-      "group": "Voice Satellite demo",
-      "description": "Follow this kiosk's voice turns: idle, listening, processing or responding. The state appears in Readings."
-    },
-    {
-      "key": "showIntercom",
-      "type": "boolean",
-      "title": "Show intercom state",
-      "default": false,
-      "group": "Intercom demo",
-      "description": "Follow this kiosk's intercom calls and announcements. The state appears in Readings."
-    },
-    {
-      "key": "showAlarms",
-      "type": "boolean",
-      "title": "Show alarm state",
-      "default": false,
-      "group": "Alarm demo",
-      "description": "Follow this kiosk's alarms: idle, sunrise, ringing or snoozed, with the snoozes of each ring. The state appears in Readings."
-    },
-    {
-      "key": "sayAlarmSnoozes",
-      "type": "boolean",
-      "title": "Say the snooze count",
-      "default": false,
-      "group": "Alarm demo",
-      "visibleWhen": {
-        "key": "showAlarms",
-        "equals": true
-      },
-      "description": "Say Snooze 1, Snooze 2 and so on in the alarms voice after each snooze."
-    },
-    {
-      "key": "showTimers",
-      "type": "boolean",
-      "title": "Show timers",
-      "default": false,
-      "group": "Timer demo",
-      "description": "Follow the timers this kiosk shows, its own and the ones other kiosks share. They appear in Readings."
-    },
-    {
-      "key": "dvdLogoSize",
-      "type": "number",
-      "title": "Logo size",
-      "default": 100,
-      "min": 50,
-      "max": 200,
-      "step": 5,
-      "unit": "%",
-      "group": "Screensaver demo",
-      "description": "Resize the bouncing DVD logo. 100% uses the original size."
-    },
-    {
-      "key": "dvdLogoColor",
-      "type": "color",
-      "title": "Logo color",
-      "default": "#00D4FF",
-      "group": "Screensaver demo",
-      "description": "DVD logo color. Select DVD Logo (Hello World) in Screensaver mode to use this demo."
-    },
-    {
-      "key": "dvdBackgroundColor",
-      "type": "color",
-      "title": "Background color",
-      "default": "#000000",
-      "group": "Screensaver demo",
-      "description": "Background behind the bouncing logo. Uses all stock screensaver settings."
-    },
-    {
-      "key": "statsTiles",
-      "type": "list",
-      "title": "Tiles",
-      "group": "Device stats demo",
-      "addTitle": "Add tile",
-      "maxItems": 3,
-      "description": "Plugin choices in list rows: each tile picks one of this kiosk's readings, grouped by part with its current value.",
-      "row": {
-        "title": "reading"
-      },
-      "default": [
-        {
-          "reading": "cpu"
-        },
-        {
-          "reading": "cpuClock"
-        },
-        {
-          "reading": "temp"
-        }
+      "key": "newYearSize",
+      "title": "Fireworks particle size",
+      "type": "select",
+      "options": [
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "fields": [
-        {
-          "key": "reading",
-          "type": "string",
-          "title": "Reading",
-          "choices": "plugin",
-          "emptyText": "Enable Hello World to list this kiosk's readings.",
-          "required": true
-        }
-      ]
+      "default": "Medium",
+      "group": "Particle sizes"
     },
     {
-      "key": "statsWarnTemp",
-      "type": "number",
-      "input": "field",
-      "title": "Temperature warning",
-      "default": 70,
-      "min": 20,
-      "max": 120,
-      "step": 0.5,
-      "unit": "°C",
-      "group": "Device stats demo",
-      "description": "Number field: temperatures above this change color. Select Device stats (Hello World) in Screensaver mode to see the tiles."
-    },
-    {
-      "key": "haEntity",
-      "type": "entity",
-      "title": "Home Assistant entity",
-      "default": "",
-      "group": "Home Assistant demo",
-      "description": "Choose an entity to show its state, follow its changes and toggle it through Kiosk Satellite."
-    },
-    {
-      "key": "shortcuts",
-      "type": "list",
-      "title": "Shortcuts",
-      "group": "List demo",
-      "addTitle": "Add shortcut",
-      "maxItems": 8,
-      "description": "Each row is a small form. Drag a row by its handle to reorder it.",
-      "row": {
-        "title": "label",
-        "subtitle": [
-          "page",
-          "camera",
-          "opens"
-        ],
-        "icon": "icon"
-      },
-      "default": [
-        {
-          "label": "Home",
-          "icon": "mdi:home",
-          "opens": "Page",
-          "page": "lovelace/0"
-        }
+      "key": "easterSize",
+      "title": "Easter particle size",
+      "type": "select",
+      "options": [
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "fields": [
-        {
-          "key": "label",
-          "type": "string",
-          "title": "Label",
-          "required": true
-        },
-        {
-          "key": "icon",
-          "type": "icon",
-          "title": "Icon"
-        },
-        {
-          "key": "opens",
-          "type": "select",
-          "title": "Opens",
-          "options": [
-            "Page",
-            "Camera view",
-            "Menu"
-          ]
-        },
-        {
-          "key": "page",
-          "type": "dashboard",
-          "title": "Page",
-          "required": true,
-          "visibleWhen": {
-            "key": "opens",
-            "equals": "Page"
-          }
-        },
-        {
-          "key": "camera",
-          "type": "cameraView",
-          "title": "Camera view",
-          "required": true,
-          "visibleWhen": {
-            "key": "opens",
-            "equals": "Camera view"
-          }
-        },
-        {
-          "key": "entries",
-          "type": "list",
-          "title": "Menu entries",
-          "addTitle": "Add entry",
-          "minItems": 1,
-          "maxItems": 6,
-          "description": "A nested list opens inside the same editor.",
-          "visibleWhen": {
-            "key": "opens",
-            "equals": "Menu"
-          },
-          "row": {
-            "title": "label",
-            "subtitle": "page"
-          },
-          "fields": [
-            {
-              "key": "label",
-              "type": "string",
-              "title": "Label",
-              "required": true
-            },
-            {
-              "key": "page",
-              "type": "dashboard",
-              "title": "Page"
-            }
-          ]
-        }
-      ]
+      "default": "Medium",
+      "group": "Particle sizes"
     },
     {
-      "key": "favoritePage",
-      "type": "dashboard",
-      "title": "Favorite page",
-      "default": "",
-      "group": "List demo",
-      "description": "Picked from your Home Assistant dashboards."
-    },
-    {
-      "key": "featuredIcon",
-      "type": "icon",
-      "title": "Featured icon",
-      "default": "mdi:star",
-      "group": "List demo",
-      "description": "Picked from every Material Design Icon."
-    },
-    {
-      "key": "showCamera",
-      "type": "boolean",
-      "title": "Use a camera view",
-      "default": false,
-      "group": "List demo",
-      "description": "Shows the next setting, which stays hidden while this is off."
-    },
-    {
-      "key": "cameraView",
-      "type": "cameraView",
-      "title": "Camera view",
-      "default": "",
-      "group": "List demo",
-      "visibleWhen": {
-        "key": "showCamera",
-        "equals": true
-      }
-    },
-    {
-      "key": "buttonAction",
-      "type": "action",
-      "title": "Run button action",
-      "default": {},
-      "group": "Action demo",
-      "description": "Action picker: the Run button below runs this action. Only you choose it. The plugin only runs it."
-    },
-    {
-      "key": "quickActions",
-      "type": "list",
-      "title": "Quick actions",
-      "group": "Action demo",
-      "addTitle": "Add quick action",
-      "maxItems": 6,
-      "description": "Each quick action shows in the top bar's More menu. Show the top bar with its plugin action.",
-      "row": {
-        "title": "label",
-        "subtitle": "action",
-        "icon": "icon"
-      },
-      "default": [],
-      "fields": [
-        {
-          "key": "label",
-          "type": "string",
-          "title": "Label",
-          "required": true
-        },
-        {
-          "key": "icon",
-          "type": "icon",
-          "title": "Icon"
-        },
-        {
-          "key": "action",
-          "type": "action",
-          "title": "Action",
-          "required": true
-        }
-      ]
-    },
-    {
-      "key": "kioskLink",
-      "type": "string",
-      "title": "Kiosk link",
-      "default": "ks://alarms/next",
-      "group": "Kiosk link demo",
-      "description": "Text input: the ks:// link the Open button runs, such as ks://alarms, ks://calendar/week or ks://music-library."
-    },
-    {
-      "key": "setupAddress",
-      "type": "string",
-      "title": "Device address",
-      "default": "demo.local",
-      "group": "Setup demo",
-      "description": "Text input: the pretend device's address. Include fail in it to see an error and turn off Device."
-    },
-    {
-      "key": "setupDevice",
-      "type": "string",
-      "choices": "plugin",
-      "emptyText": "Press Refresh to look for devices at this address.",
-      "title": "Device",
-      "default": "",
-      "group": "Setup demo",
-      "visibleWhen": {
-        "key": "setupAddress",
-        "notEmpty": true
-      },
-      "description": "Plugin choices: press Refresh and the plugin looks for devices."
-    },
-    {
-      "key": "setupDeviceName",
-      "type": "string",
-      "title": "Device name",
-      "default": "",
-      "group": "Setup demo",
-      "visibleWhen": {
-        "key": "setupAddress",
-        "notEmpty": true
-      },
-      "description": "Filled in by the plugin when you pick a device."
-    },
-    {
-      "key": "musicAssistantDemo",
-      "type": "boolean",
-      "title": "Show Music Assistant player",
-      "default": false,
-      "group": "Music Assistant demo",
-      "description": "Toggle: follow the kiosk's own Music Assistant player and show it under the readings. Needs Music Assistant set up in Media Player."
-    },
-    {
-      "key": "archivePlayer",
-      "type": "boolean",
-      "title": "Internet Archive player",
-      "default": false,
-      "group": "Player demo",
-      "description": "Toggle: offer a player under Media Player > Player that plays Creative Commons music from the Internet Archive, with a Music Library source and a queue."
-    }
-  ],
-  "buttons": [
-    {
-      "id": "runAction",
-      "title": "Run the action",
-      "label": "Run",
-      "group": "Action demo",
-      "description": "Button: runs the Run button action and reports the result here."
-    },
-    {
-      "id": "openKioskLink",
-      "title": "Open the link",
-      "label": "Open",
-      "group": "Kiosk link demo",
-      "description": "Button: runs the link with openKioskLink and reports the result here."
-    },
-    {
-      "id": "alarmSnooze",
-      "title": "Snooze the alarm",
-      "label": "Snooze",
-      "group": "Alarm demo",
-      "description": "Button: snoozes the ringing alarm with snoozeAlarm."
-    },
-    {
-      "id": "alarmStop",
-      "title": "Stop the alarm",
-      "label": "Stop",
-      "group": "Alarm demo",
-      "description": "Button: stops the ringing or snoozed alarm with stopAlarm."
-    },
-    {
-      "id": "alarmSkip",
-      "title": "Skip the next alarm",
-      "label": "Skip",
-      "group": "Alarm demo",
-      "description": "Button: skips the next ring with skipNextAlarm."
-    },
-    {
-      "id": "timerStart",
-      "title": "Start a one minute timer",
-      "label": "Start",
-      "group": "Timer demo",
-      "description": "Button: starts a timer named Hello World with startTimer."
-    },
-    {
-      "id": "timerToggle",
-      "title": "Pause or resume a timer",
-      "label": "Pause or resume",
-      "group": "Timer demo",
-      "description": "Button: pauses or resumes the first timer with controlTimer."
-    },
-    {
-      "id": "timerAddMinute",
-      "title": "Add a minute to a timer",
-      "label": "Add a minute",
-      "group": "Timer demo",
-      "description": "Button: gives the first timer that can be changed a minute more with setTimerRemaining."
-    },
-    {
-      "id": "timerStop",
-      "title": "Stop a timer",
-      "label": "Stop",
-      "group": "Timer demo",
-      "description": "Button: dismisses the ringing timer with controlTimer. Without one it cancels the first timer."
-    },
-    {
-      "id": "setupTest",
-      "title": "Test connection",
-      "label": "Test",
-      "group": "Setup demo",
-      "visibleWhen": {
-        "key": "setupAddress",
-        "notEmpty": true
-      },
-      "description": "Button: checks the address and reports the result here."
-    },
-    {
-      "id": "setupPair",
-      "title": "Pair",
-      "label": "Pair",
-      "group": "Setup demo",
-      "visibleWhen": {
-        "key": "setupAddress",
-        "notEmpty": true
-      },
-      "description": "Button: asks you to trust the device's fingerprint partway through.",
-      "confirm": {
-        "title": "Pair with the device?",
-        "message": "Pairing replaces any earlier pairing of this demo.",
-        "confirmLabel": "Pair"
-      }
-    },
-    {
-      "id": "storageDownload",
-      "title": "Download the sample pack",
-      "label": "Download",
-      "group": "Storage demo",
-      "description": "Button: downloads three small files from GitHub into the plugin's storage and checks the size and SHA-256 of each."
-    },
-    {
-      "id": "storageDelete",
-      "title": "Delete the sample pack",
-      "label": "Delete",
-      "group": "Storage demo",
-      "description": "Button: deletes the pack's files. Clear under Storage deletes every file the plugin keeps.",
-      "confirm": {
-        "title": "Delete the sample pack?",
-        "message": "Its files leave this kiosk. You can download them again at any time.",
-        "confirmLabel": "Delete"
-      }
-    }
-  ],
-  "commands": [
-    {
-      "id": "show",
-      "title": "Show window"
-    },
-    {
-      "id": "hide",
-      "title": "Hide window"
-    },
-    {
-      "id": "showOverlayBar",
-      "title": "Show top bar"
-    },
-    {
-      "id": "hideOverlayBar",
-      "title": "Hide top bar"
-    },
-    {
-      "id": "showFullOverlay",
-      "title": "Show full screen overlay"
-    },
-    {
-      "id": "showGlow",
-      "title": "Show edge glow"
-    },
-    {
-      "id": "hideGlow",
-      "title": "Hide edge glow"
-    },
-    {
-      "id": "toggleEntity",
-      "title": "Toggle Home Assistant entity"
-    },
-    {
-      "id": "showCameraPreview",
-      "title": "Show camera preview"
-    },
-    {
-      "id": "hideCameraPreview",
-      "title": "Hide camera preview"
-    },
-    {
-      "id": "scanCode",
-      "title": "Scan a code"
-    },
-    {
-      "id": "playPauseMusicAssistant",
-      "title": "Play or pause Music Assistant"
-    },
-    {
-      "id": "useStatsScreensaver",
-      "title": "Use device stats screensaver"
-    },
-    {
-      "id": "restoreScreensaver",
-      "title": "Restore screensaver mode"
-    },
-    {
-      "id": "openNextAlarm",
-      "title": "Open the next alarm"
-    },
-    {
-      "id": "hideAlarms",
-      "title": "Close the alarm list"
-    }
-  ],
-  "triggers": [
-    {
-      "id": "hardwareKey",
-      "title": "Hardware key"
-    }
-  ],
-  "groups": [
-    {
-      "title": "Greeting window"
-    },
-    {
-      "title": "Chart demo",
-      "charts": [
-        "demo"
+      "key": "birthdaySize",
+      "title": "Birthday particle size",
+      "type": "select",
+      "options": [
+        "Small",
+        "Medium",
+        "Large"
       ],
-      "readingsTitle": "Chart readings",
-      "readings": [
-        "sensor.wave",
-        "text_sensor.status",
-        "binary_sensor.chart_active",
-        "switch.chart",
-        "select.pattern",
-        "number.amplitude",
-        "sensor.samples",
-        "text_sensor.summary"
-      ]
-    },
-    {
-      "title": "Home Assistant demo",
-      "readingsTitle": "Home Assistant readings",
-      "readings": [
-        "text_sensor.ha_state",
-        "text_sensor.ha_details",
-        "text_sensor.ha_trigger"
-      ]
-    },
-    {
-      "title": "Shizuku demo",
-      "readingsTitle": "Shizuku readings",
-      "readings": [
-        "text_sensor.shizuku_status",
-        "text_sensor.shizuku_output"
-      ]
-    },
-    {
-      "title": "Status tile demo"
-    },
-    {
-      "title": "Hardware keys demo",
-      "readingsTitle": "Hardware key readings",
-      "readings": [
-        "text_sensor.last_key"
-      ]
-    },
-    {
-      "title": "Voice Satellite demo",
-      "readingsTitle": "Voice Satellite readings",
-      "readings": [
-        "text_sensor.voice_state"
-      ]
-    },
-    {
-      "title": "Intercom demo",
-      "readingsTitle": "Intercom readings",
-      "readings": [
-        "text_sensor.intercom_state"
-      ]
-    },
-    {
-      "title": "Alarm demo",
-      "readingsTitle": "Alarm readings",
-      "readings": [
-        "text_sensor.alarm_state"
-      ]
-    },
-    {
-      "title": "Timer demo",
-      "readingsTitle": "Timer readings",
-      "readings": [
-        "text_sensor.timers"
-      ]
-    },
-    {
-      "title": "Screensaver demo"
-    },
-    {
-      "title": "Device stats demo",
-      "charts": [
-        "*"
-      ],
-      "readingsTitle": "Device stats readings",
-      "readings": [
-        "text_sensor.screensaver_mode"
-      ]
-    },
-    {
-      "title": "List demo",
-      "readingsTitle": "List demo readings",
-      "readings": [
-        "text_sensor.list_summary",
-        "text_sensor.picker_values"
-      ]
-    },
-    {
-      "title": "Action demo",
-      "readingsTitle": "Action demo readings",
-      "readings": [
-        "text_sensor.last_action"
-      ]
-    },
-    {
-      "title": "Setup demo"
-    },
-    {
-      "title": "Storage demo",
-      "readingsTitle": "Storage readings",
-      "readings": [
-        "text_sensor.storage_pack"
-      ]
-    },
-    {
-      "title": "Music Assistant demo",
-      "readingsTitle": "Music Assistant readings",
-      "readings": [
-        "text_sensor.ma_player",
-        "text_sensor.ma_volume"
-      ]
-    },
-    {
-      "title": "Player demo"
+      "default": "Medium",
+      "group": "Particle sizes"
     }
   ]
 }
