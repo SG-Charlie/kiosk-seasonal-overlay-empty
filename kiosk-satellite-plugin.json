@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.3.9",
+  "version": "0.4.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
@@ -22,17 +22,17 @@
       "type": "select",
       "options": [
         "Auto",
-        "Snow",
-        "Leaves",
-        "Halloween",
-        "Fireworks",
-        "Easter",
         "Birthday",
-        "Off"
+        "Easter",
+        "Fireworks",
+        "Halloween",
+        "Leaves",
+        "Off",
+        "Snow"
       ],
       "default": "Auto",
       "group": "Effect & dates",
-      "description": "Auto chooses an effect from the current or test date. Christmas dates use Snow."
+      "description": "Auto chooses an effect from the current date. Christmas dates use Snow."
     },
     {
       "key": "balloonTopGatherEnabled",
@@ -62,22 +62,6 @@
       "default": "",
       "group": "Effect & dates",
       "description": "Optional MM-DD birthday (for example 07-14) to trigger Birthday in Auto mode."
-    },
-    {
-      "key": "overrideDateEnabled",
-      "title": "Override date",
-      "type": "boolean",
-      "default": false,
-      "group": "Effect & dates",
-      "description": "Use the test date below instead of the kiosk clock in Auto mode."
-    },
-    {
-      "key": "overrideDate",
-      "title": "Test date (YYYY-MM-DD or MM-DD)",
-      "type": "string",
-      "default": "12-25",
-      "group": "Effect & dates",
-      "description": "Date used when Override date is on, such as 2026-10-31, 12-25, or 01-01."
     },
     {
       "key": "snowSize",
@@ -251,7 +235,7 @@
       ],
       "default": "40",
       "group": "Easter options",
-      "description": "Controls how many eggs are active; a lower default leaves room for the bunny to collect them."
+      "description": "Controls how many eggs are active; ."
     },
     {
       "key": "easterLandingEnabled",
@@ -259,7 +243,7 @@
       "type": "boolean",
       "default": false,
       "group": "Easter options",
-      "description": "Let eggs land, roll to their sides and be collected by the bunny. Turn off to keep eggs moving."
+      "description": "Let eggs land and roll to their sides. Turn off to keep eggs moving."
     },
     {
       "key": "birthdayParticleCount",
