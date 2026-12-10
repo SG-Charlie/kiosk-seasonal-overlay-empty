@@ -26,6 +26,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
 
     private volatile String configuredSeason = "Auto";
     private volatile boolean landingPileEnabled = false;
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String birthdayRaw = "";
@@ -42,6 +44,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     public SeasonalOverlayPlugin() {
         for (SeasonalOverlayView.SeasonMode m : SeasonalOverlayView.SeasonMode.values()) {
             sizeScales.put(m, 1.0f);
+            landingByMode.put(m, Boolean.FALSE);
+            particleCounts.put(m, 70);
         }
     }
 
@@ -91,6 +95,12 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             Object mode = settings.get("seasonMode");
             if (mode instanceof String) configuredSeason = (String) mode;
             landingPileEnabled = Boolean.TRUE.equals(settings.get("landingPileEnabled"));
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.SNOW, "snow");
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.LEAVES, "leaves");
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "newYear");
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
+            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             balloonTopGatherEnabled = Boolean.TRUE.equals(settings.get("balloonTopGatherEnabled"));
             balloonSizeScale = parseSizeScale(settings.get("balloonSize"));
             Object bday = settings.get("birthdayDate");
@@ -107,6 +117,17 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             sizeScales.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, parseSizeScale(settings.get("birthdaySize")));
         }
         recomputeSeasonAndSize();
+    }
+
+    private void loadModeSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
+        Object landing = settings.get(prefix + "LandingEnabled");
+        if (landing instanceof Boolean) landingByMode.put(mode, (Boolean) landing);
+        Object count = settings.get(prefix + "ParticleCount");
+        if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(140, ((Number) count).intValue())));
+        else if (count instanceof String) {
+            try { particleCounts.put(mode, Math.max(10, Math.min(140, Integer.parseInt((String) count)))); }
+            catch (NumberFormatException ignored) {}
+        }
     }
 
     private float parseSizeScale(Object val) {
@@ -205,7 +226,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
-        boolean pile = landingPileEnabled;
+        boolean pile = Boolean.TRUE.equals(landingByMode.get(mode)) || landingPileEnabled;
+        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 70;
         boolean topGather = balloonTopGatherEnabled;
         if (view != null) {
             view.post(() -> {
@@ -213,6 +235,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setSizeScale(scale);
                 view.setBalloonSizeScale(bScale);
                 view.setLandingPileEnabled(pile);
+                view.setParticleCount(count);
                 view.setBalloonTopGatherEnabled(topGather);
             });
         }
@@ -293,7 +316,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSeasonMode(activeSeason);
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
-                    view.setLandingPileEnabled(landingPileEnabled);
+                    view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
+                    view.setParticleCount(particleCounts.get(activeSeason) == null ? 70 : particleCounts.get(activeSeason));
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
@@ -307,7 +331,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSeasonMode(activeSeason);
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
-                        sv.setLandingPileEnabled(landingPileEnabled);
+                        sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
+                        sv.setParticleCount(particleCounts.get(activeSeason) == null ? 70 : particleCounts.get(activeSeason));
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setNightAppearance(nightMode, nightTint);
                     }
