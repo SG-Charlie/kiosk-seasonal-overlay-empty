@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Color;
 import android.view.View;
 import java.time.LocalDate;
+import java.time.MonthDay;
+import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -290,7 +292,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSeasonMode(activeSeason);
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
-                        sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
+                        sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setNightAppearance(nightMode, nightTint);
