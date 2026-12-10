@@ -432,7 +432,7 @@ final class SeasonalOverlayView extends View {
         if (!foundSupport) return false;
         if (bestY < 1f - pileLimit) {
             resetParticle(index, false);
-            return true;
+            return false;
         }
         x[index] = bestX;
         y[index] = Math.max(ry, bestY);
