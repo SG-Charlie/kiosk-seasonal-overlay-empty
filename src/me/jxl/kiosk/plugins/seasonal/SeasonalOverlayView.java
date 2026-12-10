@@ -23,7 +23,6 @@ final class SeasonalOverlayView extends View {
 
     private static final int PARTICLE_COUNT = 140;
     private static final int LANDING_COUNT = 36;
-    private static final int TOP_BALLOON_COUNT = 14;
     private static final int BURST_SPARK_COUNT = 120;
     private static final long FRAME_MIN_MS = 33L;
 
@@ -58,10 +57,8 @@ final class SeasonalOverlayView extends View {
     private final float[] landSizeDp = new float[LANDING_COUNT];
     private final int[] landPalette = new int[LANDING_COUNT];
 
-    private final float[] topBalloonX = new float[TOP_BALLOON_COUNT];
-    private final float[] topBalloonYOffset = new float[TOP_BALLOON_COUNT];
-    private final float[] topBalloonSizeDp = new float[TOP_BALLOON_COUNT];
-    private final int[] topBalloonColor = new int[TOP_BALLOON_COUNT];
+    private final boolean[] settled = new boolean[PARTICLE_COUNT];
+    private final float[] settledBobPhase = new float[PARTICLE_COUNT];
 
     private float density = 1f;
     private long lastDrawMs = 0L;
@@ -109,19 +106,6 @@ final class SeasonalOverlayView extends View {
             landPalette[j] = rng.nextInt(4);
         }
 
-        int[] bPalette = new int[] {
-            Color.rgb(255, 82, 132),
-            Color.rgb(52, 188, 255),
-            Color.rgb(255, 202, 40),
-            Color.rgb(122, 222, 92),
-            Color.rgb(186, 104, 255)
-        };
-        for (int k = 0; k < TOP_BALLOON_COUNT; k++) {
-            topBalloonX[k] = (k + 0.5f) / TOP_BALLOON_COUNT + (rng.nextFloat() - 0.5f) * 0.04f;
-            topBalloonYOffset[k] = 0.03f + rng.nextFloat() * 0.055f;
-            topBalloonSizeDp[k] = 13f + rng.nextFloat() * 5f;
-            topBalloonColor[k] = bPalette[k % bPalette.length];
-        }
     }
 
     private void startNewFireworkCycle(boolean initialReady) {
@@ -161,6 +145,8 @@ final class SeasonalOverlayView extends View {
 
     private void resetParticle(int i, boolean initialScatter) {
         easterSettled[i] = false;
+        settled[i] = false;
+        settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
         easterRestSec[i] = 0f;
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
@@ -291,9 +277,6 @@ final class SeasonalOverlayView extends View {
             drawLandingStrip(canvas, w, h, dimFactor);
         }
 
-        if (mode == SeasonMode.BIRTHDAY && balloonTopGatherEnabled) {
-            drawTopBalloonGather(canvas, w, h, timeSec, dimFactor);
-        }
 
         if (mode == SeasonMode.FIREWORKS) {
             drawFireworks(canvas, w, h, dt, dimFactor);
@@ -306,53 +289,43 @@ final class SeasonalOverlayView extends View {
                 }
                 ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
-                    if (!easterSettled[i]) {
-                        vyDpPerSec[i] += 175f * dt;
-                        vxDpPerSec[i] *= (1f - 0.42f * dt);
+                    if (!settled[i]) {
+                        vyDpPerSec[i] += 185f * dt;
+                        vxDpPerSec[i] *= (1f - 0.28f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
-
-                        float eggRadius = effectiveRadiusPx(i);
-                        float landingY = 1f - (eggRadius * 0.92f) / h;
-                        if (y[i] >= landingY) {
-                            if (!landingPileEnabled) {
-                                resetParticle(i, false);
-                                continue;
-                            }
-                            y[i] = landingY;
-                            vyDpPerSec[i] = 0f;
+                        if (landingPileEnabled && settleOnPile(i, w, h, 0.78f)) {
                             easterSettled[i] = true;
                             easterTiltDeg[i] = (rng.nextBoolean() ? 1f : -1f) * (72f + rng.nextFloat() * 18f);
-                            easterRollSec[i] = 0.9f + rng.nextFloat() * 0.45f;
-                            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 12f);
-                            easterRestSec[i] = 18f + rng.nextFloat() * 12f;
+                            easterRollSec[i] = 0.65f + rng.nextFloat() * 0.7f;
+                            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 14f);
+                        } else if (y[i] > 1.08f) {
+                            resetParticle(i, false);
                         }
+                    } else if (easterRollSec[i] > 0f) {
+                        float step = Math.min(dt, easterRollSec[i]);
+                        x[i] += (vxDpPerSec[i] * density * step) / w;
+                        easterTiltDeg[i] *= (1f - 1.7f * step);
+                        vxDpPerSec[i] *= (1f - 2.0f * step);
+                        easterRollSec[i] -= step;
+                        x[i] = Math.max(0.025f, Math.min(0.975f, x[i]));
                     } else {
-                        if (easterRollSec[i] > 0f) {
-                            float rollStep = Math.min(dt, easterRollSec[i]);
-                            x[i] += (vxDpPerSec[i] * density * rollStep) / w;
-                            easterTiltDeg[i] *= (1f - 1.8f * rollStep);
-                            vxDpPerSec[i] *= (1f - 2.2f * rollStep);
-                            easterRollSec[i] -= rollStep;
-                            if (x[i] < 0.04f || x[i] > 0.96f) {
-                                x[i] = Math.max(0.04f, Math.min(0.96f, x[i]));
-                                vxDpPerSec[i] = 0f;
-                            }
-                        } else {
-                            easterTiltDeg[i] = (easterTiltDeg[i] < 0f ? -1f : 1f) * 90f;
-                            easterRestSec[i] -= dt;
-                            if (easterRestSec[i] <= 0f) {
-                                resetParticle(i, false);
-                                continue;
-                            }
-                        }
+                        easterTiltDeg[i] += (float)Math.sin(timeSec * 1.6f + phase[i]) * 0.035f;
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) {
-                    float swayWave = (float) Math.sin(timeSec * 1.4f + phase[i]);
-                    x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
-                    y[i] += (vyDpPerSec[i] * density * dt) / h;
-                    if (y[i] < -0.18f) {
-                        resetParticle(i, false);
+                    if (!settled[i]) {
+                        float swayWave = (float) Math.sin(timeSec * 1.4f + phase[i]);
+                        x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
+                        y[i] += (vyDpPerSec[i] * density * dt) / h;
+                        if (balloonTopGatherEnabled && y[i] <= 0.045f) {
+                            settled[i] = true;
+                            y[i] = 0.045f + rng.nextFloat() * 0.035f;
+                            vyDpPerSec[i] = 0f;
+                            vxDpPerSec[i] *= 0.12f;
+                        } else if (y[i] < -0.18f) resetParticle(i, false);
+                    } else {
+                        x[i] += (float)Math.sin(timeSec * 0.28f + phase[i]) * 0.000035f;
+                        y[i] += (float)Math.sin(timeSec * 1.15f + settledBobPhase[i]) * 0.000018f;
                     }
                     if (x[i] < -0.1f) x[i] = 1.1f;
                     else if (x[i] > 1.1f) x[i] = -0.1f;
@@ -385,7 +358,9 @@ final class SeasonalOverlayView extends View {
                     else if (x[i] > 1.1f) x[i] = -0.1f;
 
                 } else {
-                if (mode == SeasonMode.LEAVES) {
+                if (settled[i] && (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES)) {
+                    x[i] += (float)Math.sin(timeSec * 0.22f + phase[i]) * 0.000012f;
+                } else if (mode == SeasonMode.LEAVES) {
                     float sway = (float) Math.sin(timeSec * 0.85f + phase[i]);
                     float flutter = (float) Math.sin(timeSec * 2.1f + phase[i] * 1.4f);
 
@@ -396,11 +371,13 @@ final class SeasonalOverlayView extends View {
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
-                    if (y[i] > 1.06f) {
-                        resetParticle(i, false);
+                    if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
+                        settleOnPile(i, w, h, mode == SeasonMode.SNOW ? 0.90f : 0.78f);
+                    } else if (y[i] > 1.06f) resetParticle(i, false);
+                    if (!settled[i]) {
+                        if (x[i] < -0.06f) x[i] = 1.06f;
+                        else if (x[i] > 1.06f) x[i] = -0.06f;
                     }
-                    if (x[i] < -0.06f) x[i] = 1.06f;
-                    else if (x[i] > 1.06f) x[i] = -0.06f;
                 }
 
                 int baseColor = colorForParticle(paletteIndex[i]);
@@ -427,6 +404,42 @@ final class SeasonalOverlayView extends View {
         long delay = Math.max(0L, FRAME_MIN_MS - elapsed);
         if (delay == 0L) postInvalidateOnAnimation();
         else postInvalidateDelayed(delay);
+    }
+
+    private boolean settleOnPile(int index, int w, int h, float pileLimit) {
+        float radius = effectiveRadiusPx(index);
+        float rx = radius / Math.max(1f, w);
+        float ry = radius / Math.max(1f, h);
+        float bestY = 1f - ry * 0.75f;
+        float bestX = Math.max(rx, Math.min(1f - rx, x[index]));
+        boolean foundSupport = y[index] >= bestY;
+        for (int n = 0; n < activeParticleCount; n++) {
+            if (n == index || !settled[n]) continue;
+            float dx = (x[index] - x[n]) * w;
+            float dy = (y[index] - y[n]) * h;
+            float other = effectiveRadiusPx(n);
+            float minX = radius + other * 0.72f;
+            float minY = radius + other * 0.72f;
+            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+                float candidateY = y[n] - (radius + other * 0.72f) / h;
+                if (candidateY < y[index] && candidateY > 0.02f) {
+                    bestY = candidateY;
+                    bestX = Math.max(rx, Math.min(1f - rx, x[n] + (dx >= 0f ? 1f : -1f) * minX / w * 0.72f));
+                    foundSupport = true;
+                }
+            }
+        }
+        if (!foundSupport) return false;
+        if (bestY < 1f - pileLimit) {
+            resetParticle(index, false);
+            return true;
+        }
+        x[index] = bestX;
+        y[index] = Math.max(ry, bestY);
+        vyDpPerSec[index] = 0f;
+        vxDpPerSec[index] = 0f;
+        settled[index] = true;
+        return true;
     }
 
     private void drawFireworks(Canvas canvas, int w, int h, float dt, float dimFactor) {
@@ -505,19 +518,6 @@ final class SeasonalOverlayView extends View {
             if (fireworkTimerSec >= nextFireworkDelaySec) {
                 startNewFireworkCycle(false);
             }
-        }
-    }
-
-    private void drawTopBalloonGather(Canvas canvas, int w, int h, float timeSec, float dimFactor) {
-        int bAlpha = Math.max(40, Math.min(245, Math.round(225f * dimFactor)));
-        for (int k = 0; k < TOP_BALLOON_COUNT; k++) {
-            float bob = (float) Math.sin(timeSec * 1.8f + k) * 0.008f;
-            float px = topBalloonX[k] * w;
-            float py = (topBalloonYOffset[k] + bob) * h;
-            float r = topBalloonSizeDp[k] * balloonSizeScale * density;
-            int col = topBalloonColor[k];
-            paint.setColor(Color.argb(bAlpha, Color.red(col), Color.green(col), Color.blue(col)));
-            drawBalloon(canvas, px, py, r);
         }
     }
 
