@@ -5,7 +5,6 @@ import android.graphics.Color;
 import android.view.View;
 import java.time.LocalDate;
 import java.time.MonthDay;
-import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -32,6 +31,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
+    private volatile String subscribedCalendarEntity = "";
     private volatile SeasonalOverlayView.SeasonMode calendarSeason = SeasonalOverlayView.SeasonMode.NONE;
 
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> sizeScales =
@@ -157,9 +157,17 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private void configureCalendarSubscription() {
         PluginHost current = host;
         if (current == null) return;
-        if (calendarEntity != null && !calendarEntity.isEmpty()) {
-            try { current.subscribe("ha.entity." + calendarEntity); }
-            catch (RuntimeException | LinkageError ignored) {}
+        String nextEntity = calendarEntity == null ? "" : calendarEntity;
+        if (!subscribedCalendarEntity.equals(nextEntity)) {
+            if (!subscribedCalendarEntity.isEmpty()) {
+                try { current.unsubscribe("ha.entity." + subscribedCalendarEntity); }
+                catch (RuntimeException | LinkageError ignored) {}
+            }
+            subscribedCalendarEntity = nextEntity;
+            if (!nextEntity.isEmpty()) {
+                try { current.subscribe("ha.entity." + nextEntity); }
+                catch (RuntimeException | LinkageError ignored) {}
+            }
         }
         if ("Auto".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
     }
