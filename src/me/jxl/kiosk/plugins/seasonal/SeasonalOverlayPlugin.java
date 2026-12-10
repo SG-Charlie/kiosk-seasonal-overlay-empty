@@ -5,6 +5,10 @@ import android.graphics.Color;
 import android.view.View;
 import java.time.LocalDate;
 import java.time.MonthDay;
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -33,6 +37,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
     private volatile SeasonalOverlayView.SeasonMode calendarSeason = SeasonalOverlayView.SeasonMode.NONE;
+    private volatile List<?> autoDateRules = Collections.emptyList();
 
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> sizeScales =
         new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
@@ -85,7 +90,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 changed.put("seasonMode", configuredSeason);
                 try { if (host != null) host.updateSettings(changed); } catch (RuntimeException | LinkageError ignored) {}
                 recomputeSeasonAndSize();
-                if ("Auto".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
+                if ("Calendar".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
                 publishEffectSelect();
                 pushStateToView();
                 syncOverlayVisibility();
@@ -94,7 +99,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         }
         if (calendarEntity != null && !calendarEntity.isEmpty()
                 && ("ks.ha.entity." + calendarEntity).equals(event)
-                && "Auto".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
+                && "Calendar".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
         recomputeSeasonAndSize();
         pushStateToView();
         if ("ks.screensaver.state".equals(event) || "screensaver.state".equals(event)) {
@@ -123,8 +128,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "newYear");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
-            balloonTopGatherEnabled = Boolean.TRUE.equals(settings.get("balloonTopGatherEnabled"));
+            balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
             balloonSizeScale = parseSizeScale(settings.get("balloonSize"));
+            Object rules = settings.get("autoDateRules");
+            autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
             Object calendar = settings.get("calendarEntity");
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
@@ -139,7 +146,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     }
 
     private static final String[] EFFECT_OPTIONS = {
-        "Auto", "Birthday", "Easter", "Fireworks", "Halloween", "Leaves", "Snow", "Off"
+        "Auto", "Calendar", "Birthday", "Easter", "Fireworks", "Halloween", "Leaves", "Snow", "Off"
     };
 
     private boolean isValidSeasonChoice(String choice) {
@@ -169,14 +176,14 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 catch (RuntimeException | LinkageError ignored) {}
             }
         }
-        if ("Auto".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
+        if ("Calendar".equalsIgnoreCase(configuredSeason)) queryCalendarEvents();
     }
 
     private void queryCalendarEvents() {
         PluginHost current = host;
         final String entity = calendarEntity;
         if (current == null || entity == null || entity.isEmpty()
-                || !"Auto".equalsIgnoreCase(configuredSeason)) {
+                || !"Calendar".equalsIgnoreCase(configuredSeason)) {
             calendarSeason = SeasonalOverlayView.SeasonMode.NONE;
             recomputeSeasonAndSize();
             pushStateToView();
@@ -199,7 +206,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         try {
             current.haCall(message, (ok, data, error) -> {
                 if (host != current || !entity.equals(calendarEntity)
-                        || !"Auto".equalsIgnoreCase(configuredSeason)) return;
+                        || !"Calendar".equalsIgnoreCase(configuredSeason)) return;
                 calendarSeason = ok ? findCalendarSeason(data, entity) : SeasonalOverlayView.SeasonMode.NONE;
                 recomputeSeasonAndSize();
                 pushStateToView();
@@ -215,23 +222,32 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         Map<?, ?> calendar = asMap(root.get(entity));
         Object eventsObject = calendar.get("events");
         if (!(eventsObject instanceof List)) return SeasonalOverlayView.SeasonMode.NONE;
-        boolean birthday = false, easter = false, halloween = false, fireworks = false, christmas = false;
-        for (Object item : (List<?>) eventsObject) {
-            Object summary = asMap(item).get("summary");
-            if (summary == null) continue;
-            String title = String.valueOf(summary).toLowerCase(java.util.Locale.ROOT);
-            if (title.contains("birthday")) birthday = true;
-            if (title.contains("easter")) easter = true;
-            if (title.contains("halloween")) halloween = true;
-            if (title.contains("fireworks") || title.contains("bonfire night")) fireworks = true;
-            if (title.contains("christmas")) christmas = true;
+        SeasonalOverlayView.SeasonMode[] priority = {
+            SeasonalOverlayView.SeasonMode.BIRTHDAY, SeasonalOverlayView.SeasonMode.EASTER,
+            SeasonalOverlayView.SeasonMode.FIREWORKS, SeasonalOverlayView.SeasonMode.HALLOWEEN,
+            SeasonalOverlayView.SeasonMode.LEAVES, SeasonalOverlayView.SeasonMode.SNOW
+        };
+        for (SeasonalOverlayView.SeasonMode candidate : priority) {
+            String name = displayName(candidate);
+            Pattern pattern = Pattern.compile("(?i)(?<![\\p{L}\\p{N}])" + Pattern.quote(name) + "(?![\\p{L}\\p{N}])");
+            for (Object item : (List<?>) eventsObject) {
+                Object summary = asMap(item).get("summary");
+                if (summary != null && pattern.matcher(String.valueOf(summary)).find()) return candidate;
+            }
         }
-        if (birthday) return SeasonalOverlayView.SeasonMode.BIRTHDAY;
-        if (easter) return SeasonalOverlayView.SeasonMode.EASTER;
-        if (halloween) return SeasonalOverlayView.SeasonMode.HALLOWEEN;
-        if (fireworks) return SeasonalOverlayView.SeasonMode.FIREWORKS;
-        if (christmas) return SeasonalOverlayView.SeasonMode.SNOW;
         return SeasonalOverlayView.SeasonMode.NONE;
+    }
+
+    private static String displayName(SeasonalOverlayView.SeasonMode mode) {
+        switch (mode) {
+            case BIRTHDAY: return "Birthday";
+            case EASTER: return "Easter";
+            case FIREWORKS: return "Fireworks";
+            case HALLOWEEN: return "Halloween";
+            case LEAVES: return "Leaves";
+            case SNOW: return "Snow";
+            default: return "";
+        }
     }
 
     private static Map<?, ?> asMap(Object value) {
@@ -275,8 +291,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             resolved = SeasonalOverlayView.SeasonMode.BIRTHDAY;
         } else if ("Off".equalsIgnoreCase(choice)) {
             resolved = SeasonalOverlayView.SeasonMode.NONE;
+        } else if ("Calendar".equalsIgnoreCase(choice)) {
+            resolved = calendarSeason;
         } else {
-            resolved = calendarSeason != SeasonalOverlayView.SeasonMode.NONE ? calendarSeason : resolveSeason(LocalDate.now());
+            resolved = resolveAutoSeason(LocalDate.now(), autoDateRules);
         }
         activeSeason = resolved;
         Float scale = sizeScales.get(resolved);
@@ -284,19 +302,69 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     }
 
     static SeasonalOverlayView.SeasonMode resolveSeason(LocalDate date) {
-        if (date == null) return SeasonalOverlayView.SeasonMode.NONE;
-        MonthDay md = MonthDay.from(date);
+        return resolveAutoSeason(date, Collections.emptyList());
+    }
 
-        if (md.getMonthValue() == 10) {
-            return SeasonalOverlayView.SeasonMode.HALLOWEEN;
-        }
-        if (md.compareTo(MonthDay.of(9, 22)) >= 0 && md.compareTo(MonthDay.of(11, 20)) <= 0) {
-            return SeasonalOverlayView.SeasonMode.LEAVES;
-        }
-        if (md.compareTo(MonthDay.of(12, 1)) >= 0 || md.compareTo(MonthDay.of(2, 29)) <= 0) {
-            return SeasonalOverlayView.SeasonMode.SNOW;
+    static SeasonalOverlayView.SeasonMode resolveAutoSeason(LocalDate date, List<?> rules) {
+        if (date == null || rules == null) return SeasonalOverlayView.SeasonMode.NONE;
+        for (Object item : rules) {
+            Map<?, ?> rule = asMap(item);
+            String overlay = String.valueOf(rule.get("overlay"));
+            SeasonalOverlayView.SeasonMode candidate = modeFromName(overlay);
+            if (candidate == SeasonalOverlayView.SeasonMode.NONE) continue;
+            String type = String.valueOf(rule.get("ruleType"));
+            boolean matches = false;
+            if ("Easter period".equalsIgnoreCase(type)) {
+                LocalDate easter = westernEaster(date.getYear());
+                int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 7)));
+                int after = Math.max(0, Math.min(60, number(rule.get("daysAfter"), 1)));
+                matches = !date.isBefore(easter.minusDays(before)) && !date.isAfter(easter.plusDays(after));
+            } else {
+                MonthDay from = parseMonthDay(rule.get("startDate"));
+                MonthDay to = parseMonthDay(rule.get("endDate"));
+                if (from != null && to != null) {
+                    MonthDay today = MonthDay.from(date);
+                    matches = from.compareTo(to) <= 0
+                        ? today.compareTo(from) >= 0 && today.compareTo(to) <= 0
+                        : today.compareTo(from) >= 0 || today.compareTo(to) <= 0;
+                }
+            }
+            if (matches) return candidate;
         }
         return SeasonalOverlayView.SeasonMode.NONE;
+    }
+
+    private static int number(Object value, int fallback) {
+        return value instanceof Number ? ((Number) value).intValue() : fallback;
+    }
+
+    private static MonthDay parseMonthDay(Object value) {
+        if (value == null) return null;
+        try { return MonthDay.parse("--" + String.valueOf(value).trim()); }
+        catch (RuntimeException ignored) { return null; }
+    }
+
+    private static SeasonalOverlayView.SeasonMode modeFromName(String name) {
+        if ("Birthday".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.BIRTHDAY;
+        if ("Easter".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.EASTER;
+        if ("Fireworks".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.FIREWORKS;
+        if ("Halloween".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.HALLOWEEN;
+        if ("Leaves".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.LEAVES;
+        if ("Snow".equalsIgnoreCase(name)) return SeasonalOverlayView.SeasonMode.SNOW;
+        return SeasonalOverlayView.SeasonMode.NONE;
+    }
+
+    private static LocalDate westernEaster(int year) {
+        int a = year % 19, b = year / 100, c = year % 100;
+        int d = b / 4, e = b % 4, f = (b + 8) / 25;
+        int g = (b - f + 1) / 3;
+        int h = (19 * a + b - d - g + 15) % 30;
+        int i = c / 4, k = c % 4;
+        int l = (32 + 2 * e + 2 * i - h - k) % 7;
+        int mm = (a + 11 * h + 22 * l) / 451;
+        int month = (h + l - 7 * mm + 114) / 31;
+        int day = ((h + l - 7 * mm + 114) % 31) + 1;
+        return LocalDate.of(year, month, day);
     }
 
     private void pushStateToView() {
