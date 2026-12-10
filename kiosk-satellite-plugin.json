@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -24,6 +24,7 @@
       "type": "select",
       "options": [
         "Auto",
+        "Calendar",
         "Birthday",
         "Easter",
         "Fireworks",
@@ -34,7 +35,7 @@
       ],
       "default": "Auto",
       "group": "Effect & dates",
-      "description": "Auto follows today's calendar events and seasonal dates. Choose an effect to override Auto, or Off to disable the overlay."
+      "description": "Auto uses the date rules below. Calendar uses matching event titles from the selected Home Assistant calendar. Choose an effect to override either mode, or Off to disable the overlay."
     },
     {
       "key": "calendarEntity",
@@ -42,22 +43,168 @@
       "type": "entity",
       "default": "",
       "group": "Effect & dates",
-      "description": "In Auto mode, check today's events. Match titles containing Birthday, Easter, Halloween, Christmas, Fireworks or Bonfire Night.",
+      "description": "In Calendar mode, an event title containing an overlay name (Birthday, Easter, Fireworks, Halloween, Leaves or Snow) activates that effect.",
       "domains": [
         "calendar"
       ],
       "visibleWhen": {
         "key": "seasonMode",
-        "equals": "Auto"
+        "equals": "Calendar"
       }
+    },
+    {
+      "key": "autoDateRules",
+      "title": "Auto date rules",
+      "type": "list",
+      "default": [
+        {
+          "overlay": "Easter",
+          "ruleType": "Easter period",
+          "startDate": "",
+          "endDate": "",
+          "daysBefore": 7,
+          "daysAfter": 1
+        },
+        {
+          "overlay": "Halloween",
+          "ruleType": "Date range",
+          "startDate": "10-24",
+          "endDate": "10-31",
+          "daysBefore": 0,
+          "daysAfter": 0
+        },
+        {
+          "overlay": "Leaves",
+          "ruleType": "Date range",
+          "startDate": "03-20",
+          "endDate": "03-20",
+          "daysBefore": 0,
+          "daysAfter": 0
+        },
+        {
+          "overlay": "Leaves",
+          "ruleType": "Date range",
+          "startDate": "09-22",
+          "endDate": "09-22",
+          "daysBefore": 0,
+          "daysAfter": 0
+        },
+        {
+          "overlay": "Fireworks",
+          "ruleType": "Date range",
+          "startDate": "11-05",
+          "endDate": "11-05",
+          "daysBefore": 0,
+          "daysAfter": 0
+        },
+        {
+          "overlay": "Fireworks",
+          "ruleType": "Date range",
+          "startDate": "12-31",
+          "endDate": "12-31",
+          "daysBefore": 0,
+          "daysAfter": 0
+        },
+        {
+          "overlay": "Snow",
+          "ruleType": "Date range",
+          "startDate": "12-01",
+          "endDate": "12-31",
+          "daysBefore": 0,
+          "daysAfter": 0
+        }
+      ],
+      "group": "Effect & dates",
+      "description": "Rules are checked from top to bottom; the first matching rule wins. Dates use MM-DD and repeat every year. The two Leaves suggestions cover the start of autumn in both hemispheres. Add, remove or reorder rules as needed.",
+      "row": {
+        "title": "overlay",
+        "subtitle": "startDate"
+      },
+      "fields": [
+        {
+          "key": "overlay",
+          "type": "select",
+          "title": "Overlay",
+          "options": [
+            "Birthday",
+            "Easter",
+            "Fireworks",
+            "Halloween",
+            "Leaves",
+            "Snow"
+          ],
+          "default": "Birthday",
+          "required": true
+        },
+        {
+          "key": "ruleType",
+          "type": "select",
+          "title": "Rule type",
+          "options": [
+            "Date range",
+            "Easter period"
+          ],
+          "default": "Date range",
+          "required": true
+        },
+        {
+          "key": "startDate",
+          "type": "string",
+          "title": "Start date (MM-DD)",
+          "default": "",
+          "required": false,
+          "visibleWhen": {
+            "key": "ruleType",
+            "equals": "Date range"
+          }
+        },
+        {
+          "key": "endDate",
+          "type": "string",
+          "title": "End date (MM-DD)",
+          "default": "",
+          "required": false,
+          "visibleWhen": {
+            "key": "ruleType",
+            "equals": "Date range"
+          }
+        },
+        {
+          "key": "daysBefore",
+          "type": "number",
+          "title": "Days before Easter",
+          "default": 7,
+          "min": 0,
+          "max": 60,
+          "step": 1,
+          "visibleWhen": {
+            "key": "ruleType",
+            "equals": "Easter period"
+          }
+        },
+        {
+          "key": "daysAfter",
+          "type": "number",
+          "title": "Days after Easter",
+          "default": 1,
+          "min": 0,
+          "max": 60,
+          "step": 1,
+          "visibleWhen": {
+            "key": "ruleType",
+            "equals": "Easter period"
+          }
+        }
+      ],
+      "maxItems": 32
     },
     {
       "key": "balloonTopGatherEnabled",
       "title": "Gather balloons at top (Birthday)",
       "type": "boolean",
-      "default": false,
+      "default": true,
       "group": "Birthday options",
-      "description": "Show a gathering of colorful balloons along the top edge during Birthday.",
+      "description": "Gather the actual Birthday balloons along the top edge as they rise.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
