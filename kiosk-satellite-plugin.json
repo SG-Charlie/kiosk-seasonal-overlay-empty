@@ -161,7 +161,7 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "140",
       "group": "Snow options",
       "description": "Controls how many snow objects are active."
     },
@@ -171,7 +171,7 @@
       "type": "boolean",
       "default": false,
       "group": "Snow options",
-      "description": "Allow snow objects to settle or gather at the bottom."
+      "description": "Show the landing strip and gathering effect for this overlay."
     },
     {
       "key": "leavesParticleCount",
@@ -183,7 +183,7 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "140",
       "group": "Leaves options",
       "description": "Controls how many leaves objects are active."
     },
@@ -193,7 +193,7 @@
       "type": "boolean",
       "default": false,
       "group": "Leaves options",
-      "description": "Allow leaves objects to settle or gather at the bottom."
+      "description": "Show the landing strip and gathering effect for this overlay."
     },
     {
       "key": "halloweenParticleCount",
@@ -205,7 +205,7 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "140",
       "group": "Halloween options",
       "description": "Controls how many halloween objects are active."
     },
@@ -215,7 +215,7 @@
       "type": "boolean",
       "default": false,
       "group": "Halloween options",
-      "description": "Allow halloween objects to settle or gather at the bottom."
+      "description": "Show the landing strip and gathering effect for this overlay."
     },
     {
       "key": "newYearParticleCount",
@@ -227,7 +227,7 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "140",
       "group": "Fireworks options",
       "description": "Controls how many fireworks objects are active."
     },
@@ -237,7 +237,7 @@
       "type": "boolean",
       "default": false,
       "group": "Fireworks options",
-      "description": "Allow fireworks objects to settle or gather at the bottom."
+      "description": "Show the landing strip and gathering effect for this overlay."
     },
     {
       "key": "easterParticleCount",
@@ -249,9 +249,9 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "40",
       "group": "Easter options",
-      "description": "Controls how many easter objects are active."
+      "description": "Controls how many eggs are active; a lower default leaves room for the bunny to collect them."
     },
     {
       "key": "easterLandingEnabled",
@@ -259,7 +259,7 @@
       "type": "boolean",
       "default": false,
       "group": "Easter options",
-      "description": "Allow easter objects to settle or gather at the bottom."
+      "description": "Let eggs land, roll to their sides and be collected by the bunny. Turn off to keep eggs moving."
     },
     {
       "key": "birthdayParticleCount",
@@ -271,7 +271,7 @@
         "100",
         "140"
       ],
-      "default": "70",
+      "default": "140",
       "group": "Birthday options",
       "description": "Controls how many birthday objects are active."
     },
@@ -281,7 +281,7 @@
       "type": "boolean",
       "default": false,
       "group": "Birthday options",
-      "description": "Allow birthday items to settle; balloons can also gather at the top using the option above."
+      "description": "Show the landing strip and gathering effect for this overlay."
     }
   ]
 }
