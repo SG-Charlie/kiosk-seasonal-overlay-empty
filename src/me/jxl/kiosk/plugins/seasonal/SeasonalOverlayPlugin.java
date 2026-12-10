@@ -45,7 +45,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         for (SeasonalOverlayView.SeasonMode m : SeasonalOverlayView.SeasonMode.values()) {
             sizeScales.put(m, 1.0f);
             landingByMode.put(m, Boolean.FALSE);
-            particleCounts.put(m, 70);
+            particleCounts.put(m, 140);
         }
     }
 
@@ -227,7 +227,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
         boolean pile = Boolean.TRUE.equals(landingByMode.get(mode)) || landingPileEnabled;
-        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 70;
+        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140
         boolean topGather = balloonTopGatherEnabled;
         if (view != null) {
             view.post(() -> {
@@ -317,7 +317,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
-                    view.setParticleCount(particleCounts.get(activeSeason) == null ? 70 : particleCounts.get(activeSeason));
+                    view.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
@@ -332,7 +332,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)) || landingPileEnabled);
-                        sv.setParticleCount(particleCounts.get(activeSeason) == null ? 70 : particleCounts.get(activeSeason));
+                        sv.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setNightAppearance(nightMode, nightTint);
                     }
