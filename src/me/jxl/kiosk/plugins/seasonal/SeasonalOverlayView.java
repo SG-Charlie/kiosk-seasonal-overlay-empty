@@ -69,6 +69,7 @@ final class SeasonalOverlayView extends View {
     private float sizeScale = 1.0f;
     private float balloonSizeScale = 1.0f;
     private boolean landingPileEnabled = false;
+    private int activeParticleCount = 70;
     private boolean balloonTopGatherEnabled = false;
     private boolean nightMode = false;
     private int nightTint = Color.WHITE;
@@ -252,6 +253,14 @@ final class SeasonalOverlayView extends View {
         }
     }
 
+    void setParticleCount(int count) {
+        int safe = Math.max(10, Math.min(PARTICLE_COUNT, count));
+        if (activeParticleCount != safe) {
+            activeParticleCount = safe;
+            postInvalidateOnAnimation();
+        }
+    }
+
     void setLandingPileEnabled(boolean enabled) {
         if (this.landingPileEnabled != enabled) {
             this.landingPileEnabled = enabled;
@@ -295,7 +304,7 @@ final class SeasonalOverlayView extends View {
         if (mode == SeasonMode.FIREWORKS) {
             drawFireworks(canvas, w, h, dt, dimFactor);
         } else {
-            for (int i = 0; i < PARTICLE_COUNT; i++) {
+            for (int i = 0; i < activeParticleCount; i++) {
                 if ((mode == SeasonMode.HALLOWEEN || mode == SeasonMode.EASTER) && i % 2 != 0) continue;
                 if (mode == SeasonMode.EASTER && easterSpawnDelaySec[i] > 0f) {
                     easterSpawnDelaySec[i] -= dt;
