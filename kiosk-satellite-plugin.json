@@ -118,7 +118,10 @@
       "description": "Rules are checked from top to bottom; the first matching rule wins. Dates use MM-DD and repeat every year. The two Leaves suggestions cover the start of autumn in both hemispheres. Add, remove or reorder rules as needed.",
       "row": {
         "title": "overlay",
-        "subtitle": "startDate"
+        "subtitle": [
+          "startDate",
+          "ruleType"
+        ]
       },
       "fields": [
         {
@@ -202,9 +205,9 @@
       "key": "balloonTopGatherEnabled",
       "title": "Gather balloons at top (Birthday)",
       "type": "boolean",
-      "default": true,
+      "default": false,
       "group": "Birthday options",
-      "description": "Gather the actual Birthday balloons along the top edge as they rise.",
+      "description": "Show a gathering of colorful balloons along the top edge during Birthday.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
