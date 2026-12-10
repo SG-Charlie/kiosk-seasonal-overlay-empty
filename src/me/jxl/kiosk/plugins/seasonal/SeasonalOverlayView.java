@@ -306,9 +306,7 @@ final class SeasonalOverlayView extends View {
                 }
                 ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
-                    if (easterCollected[i]) {
-                        continue;
-                    } else if (!easterSettled[i]) {
+                    if (!easterSettled[i]) {
                         vyDpPerSec[i] += 175f * dt;
                         vxDpPerSec[i] *= (1f - 0.42f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
