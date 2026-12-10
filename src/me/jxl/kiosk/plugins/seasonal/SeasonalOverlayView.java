@@ -92,6 +92,7 @@ final class SeasonalOverlayView extends View {
     private float bunnyDirection = 1f;
     private float bunnyPauseSec = 5f;
     private boolean bunnyActive = false;
+    private boolean bunnyCarrying = false;
     SeasonalOverlayView(Context context) {
         super(context);
         density = Math.max(1f, context.getResources().getDisplayMetrics().density);
@@ -715,13 +716,16 @@ final class SeasonalOverlayView extends View {
             bunnyX += bunnyDirection * 0.16f * dt;
             float bunnyY = h - 17f * density;
             for (int i = 0; i < PARTICLE_COUNT; i += 2) {
-                if (easterSettled[i] && !easterCollected[i] && easterRollSec[i] <= 0f
+                if (!bunnyCarrying && easterSettled[i] && !easterCollected[i] && easterRollSec[i] <= 0f
                         && Math.abs(x[i] - bunnyX) < 0.055f) {
                     easterCollected[i] = true;
+                    bunnyCarrying = true;
+                    break;
                 }
             }
             if (bunnyX > 1.18f) {
                 bunnyActive = false;
+                bunnyCarrying = false;
                 bunnyPauseSec = 12f + rng.nextFloat() * 10f;
             }
             drawEasterBunny(canvas, bunnyX * w, bunnyY, dimFactor);
@@ -744,6 +748,11 @@ final class SeasonalOverlayView extends View {
         canvas.drawOval(15f * unit, -35f * unit, 17f * unit, -22f * unit, paint);
         paint.setColor(Color.argb(a, 55, 48, 55));
         canvas.drawCircle(13f * unit, -19f * unit, 1.2f * unit, paint);
+        if (bunnyCarrying) {
+            paint.setColor(Color.argb(a, 248, 186, 218));
+            ovalBounds.set(-13f * unit, -28f * unit, -3f * unit, -14f * unit);
+            canvas.drawOval(ovalBounds, paint);
+        }
         canvas.restore();
     }
 
