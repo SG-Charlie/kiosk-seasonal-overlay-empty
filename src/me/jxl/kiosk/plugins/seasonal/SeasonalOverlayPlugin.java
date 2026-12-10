@@ -227,7 +227,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
         boolean pile = Boolean.TRUE.equals(landingByMode.get(mode)) || landingPileEnabled;
-        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140
+        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140;
         boolean topGather = balloonTopGatherEnabled;
         if (view != null) {
             view.post(() -> {
