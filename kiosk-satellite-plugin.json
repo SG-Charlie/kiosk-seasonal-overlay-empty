@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "apiVersion": 1,
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.11.14",
+  "minAppVersion": "2026.12.10",
   "entryClass": "me.jxl.kiosk.plugins.seasonal.SeasonalOverlayPlugin",
   "description": "Draws seasonal, holiday, and birthday animations as a touch-through top-layer overlay over Kiosk Satellite screensavers.",
   "author": "SG-Charlie",
@@ -13,7 +13,8 @@
   "capabilities": [
     "overlay",
     "screensaver",
-    "host.read"
+    "host.read",
+    "ha"
   ],
   "settings": [
     {
@@ -27,12 +28,27 @@
         "Fireworks",
         "Halloween",
         "Leaves",
-        "Off",
-        "Snow"
+        "Snow",
+        "Off"
       ],
       "default": "Auto",
       "group": "Effect & dates",
-      "description": "Auto chooses an effect from the current date. Christmas dates use Snow."
+      "description": "Auto follows today's calendar events and seasonal dates. Choose an effect to override Auto, or Off to disable the overlay."
+    },
+    {
+      "key": "calendarEntity",
+      "title": "Home Assistant calendar",
+      "type": "entity",
+      "default": "",
+      "group": "Effect & dates",
+      "description": "In Auto mode, check today's events. Match titles containing Birthday, Easter, Halloween, Christmas, Fireworks or Bonfire Night.",
+      "domains": [
+        "calendar"
+      ],
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Auto"
+      }
     },
     {
       "key": "balloonTopGatherEnabled",
@@ -40,7 +56,11 @@
       "type": "boolean",
       "default": false,
       "group": "Birthday options",
-      "description": "Show a gathering of colorful balloons along the top edge during Birthday."
+      "description": "Show a gathering of colorful balloons along the top edge during Birthday.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
     },
     {
       "key": "balloonSize",
@@ -53,15 +73,11 @@
       ],
       "default": "Medium",
       "group": "Birthday options",
-      "description": "Adjusts the size of Birthday balloons."
-    },
-    {
-      "key": "birthdayDate",
-      "title": "Birthday date (MM-DD)",
-      "type": "string",
-      "default": "",
-      "group": "Effect & dates",
-      "description": "Optional MM-DD birthday (for example 07-14) to trigger Birthday in Auto mode."
+      "description": "Adjusts the size of Birthday balloons.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
     },
     {
       "key": "snowSize",
@@ -73,7 +89,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Snow options"
+      "group": "Snow options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Snow"
+      }
     },
     {
       "key": "leavesSize",
@@ -85,7 +105,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Leaves options"
+      "group": "Leaves options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Leaves"
+      }
     },
     {
       "key": "halloweenSize",
@@ -97,7 +121,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Halloween options"
+      "group": "Halloween options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
     },
     {
       "key": "newYearSize",
@@ -109,7 +137,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Fireworks options"
+      "group": "Fireworks options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Fireworks"
+      }
     },
     {
       "key": "easterSize",
@@ -121,7 +153,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Easter options"
+      "group": "Easter options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Easter"
+      }
     },
     {
       "key": "birthdaySize",
@@ -133,7 +169,11 @@
         "Large"
       ],
       "default": "Medium",
-      "group": "Birthday options"
+      "group": "Birthday options",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
     },
     {
       "key": "snowParticleCount",
@@ -147,7 +187,11 @@
       ],
       "default": "140",
       "group": "Snow options",
-      "description": "Controls how many snow objects are active."
+      "description": "Controls how many snow objects are active.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Snow"
+      }
     },
     {
       "key": "snowLandingEnabled",
@@ -155,7 +199,11 @@
       "type": "boolean",
       "default": false,
       "group": "Snow options",
-      "description": "Show the landing strip and gathering effect for this overlay."
+      "description": "Show the landing strip and gathering effect for this overlay.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Snow"
+      }
     },
     {
       "key": "leavesParticleCount",
@@ -169,7 +217,11 @@
       ],
       "default": "140",
       "group": "Leaves options",
-      "description": "Controls how many leaves objects are active."
+      "description": "Controls how many leaves objects are active.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Leaves"
+      }
     },
     {
       "key": "leavesLandingEnabled",
@@ -177,7 +229,11 @@
       "type": "boolean",
       "default": false,
       "group": "Leaves options",
-      "description": "Show the landing strip and gathering effect for this overlay."
+      "description": "Show the landing strip and gathering effect for this overlay.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Leaves"
+      }
     },
     {
       "key": "halloweenParticleCount",
@@ -191,7 +247,11 @@
       ],
       "default": "140",
       "group": "Halloween options",
-      "description": "Controls how many halloween objects are active."
+      "description": "Controls how many halloween objects are active.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
     },
     {
       "key": "halloweenLandingEnabled",
@@ -199,7 +259,11 @@
       "type": "boolean",
       "default": false,
       "group": "Halloween options",
-      "description": "Show the landing strip and gathering effect for this overlay."
+      "description": "Show the landing strip and gathering effect for this overlay.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
     },
     {
       "key": "newYearParticleCount",
@@ -213,7 +277,11 @@
       ],
       "default": "140",
       "group": "Fireworks options",
-      "description": "Controls how many fireworks objects are active."
+      "description": "Controls how many fireworks objects are active.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Fireworks"
+      }
     },
     {
       "key": "newYearLandingEnabled",
@@ -221,7 +289,11 @@
       "type": "boolean",
       "default": false,
       "group": "Fireworks options",
-      "description": "Show the landing strip and gathering effect for this overlay."
+      "description": "Show the landing strip and gathering effect for this overlay.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Fireworks"
+      }
     },
     {
       "key": "easterParticleCount",
@@ -235,7 +307,11 @@
       ],
       "default": "40",
       "group": "Easter options",
-      "description": "Controls how many eggs are active; ."
+      "description": "Controls how many eggs are active; .",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Easter"
+      }
     },
     {
       "key": "easterLandingEnabled",
@@ -243,7 +319,11 @@
       "type": "boolean",
       "default": false,
       "group": "Easter options",
-      "description": "Let eggs land and roll to their sides. Turn off to keep eggs moving."
+      "description": "Let eggs land and roll to their sides. Turn off to keep eggs moving.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Easter"
+      }
     },
     {
       "key": "birthdayParticleCount",
@@ -257,7 +337,11 @@
       ],
       "default": "140",
       "group": "Birthday options",
-      "description": "Controls how many birthday objects are active."
+      "description": "Controls how many birthday objects are active.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
     },
     {
       "key": "birthdayLandingEnabled",
@@ -265,7 +349,11 @@
       "type": "boolean",
       "default": false,
       "group": "Birthday options",
-      "description": "Show the landing strip and gathering effect for this overlay."
+      "description": "Show the landing strip and gathering effect for this overlay.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
     }
   ]
 }
