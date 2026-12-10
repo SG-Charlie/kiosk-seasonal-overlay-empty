@@ -87,12 +87,6 @@ final class SeasonalOverlayView extends View {
     private final float[] easterSpawnDelaySec = new float[PARTICLE_COUNT];
     private final float[] easterTiltDeg = new float[PARTICLE_COUNT];
     private final float[] easterRollSec = new float[PARTICLE_COUNT];
-    private final boolean[] easterCollected = new boolean[PARTICLE_COUNT];
-    private float bunnyX = -0.18f;
-    private float bunnyDirection = 1f;
-    private float bunnyPauseSec = 5f;
-    private boolean bunnyActive = false;
-    private boolean bunnyCarrying = false;
     SeasonalOverlayView(Context context) {
         super(context);
         density = Math.max(1f, context.getResources().getDisplayMetrics().density);
@@ -171,7 +165,6 @@ final class SeasonalOverlayView extends View {
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
-        easterCollected[i] = false;
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
             lifeSec[i] = 1f;
@@ -294,7 +287,7 @@ final class SeasonalOverlayView extends View {
         float timeSec = now / 1000f;
         float dimFactor = nightMode ? 0.55f : 1.0f;
 
-        if (landingPileEnabled && mode != SeasonMode.FIREWORKS) {
+        if (landingPileEnabled && (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES)) {
             drawLandingStrip(canvas, w, h, dimFactor);
         }
 
@@ -430,9 +423,6 @@ final class SeasonalOverlayView extends View {
                 float r = effectiveRadiusPx(i);
                 drawParticleShape(canvas, i, px, py, r, timeSec);
             }
-            if (mode == SeasonMode.EASTER && landingPileEnabled) {
-                updateAndDrawEasterBunny(canvas, w, h, dt, dimFactor);
-            }
         }
 
         long elapsed = SystemClock.uptimeMillis() - now;
@@ -526,7 +516,7 @@ final class SeasonalOverlayView extends View {
             float bob = (float) Math.sin(timeSec * 1.8f + k) * 0.008f;
             float px = topBalloonX[k] * w;
             float py = (topBalloonYOffset[k] + bob) * h;
-            float r = topBalloonSizeDp[k] * sizeScale * balloonSizeScale * density;
+            float r = topBalloonSizeDp[k] * balloonSizeScale * density;
             int col = topBalloonColor[k];
             paint.setColor(Color.argb(bAlpha, Color.red(col), Color.green(col), Color.blue(col)));
             drawBalloon(canvas, px, py, r);
@@ -557,7 +547,9 @@ final class SeasonalOverlayView extends View {
         }
         if (mode == SeasonMode.EASTER) return r * 3.0f;
         if (mode == SeasonMode.LEAVES) return r * 1.35f;
-        if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) return r * 6.2f * balloonSizeScale;
+        if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) {
+            return baseSizeDp[i] * 6.2f * balloonSizeScale * density;
+        }
         return r;
     }
 
@@ -702,57 +694,6 @@ final class SeasonalOverlayView extends View {
         canvas.drawCircle(px - r * 0.28f, py - r * 0.72f, Math.max(1.5f, r * 0.10f), accentPaint);
         canvas.drawCircle(px + r * 0.28f, py + r * 0.52f, Math.max(1.5f, r * 0.10f), accentPaint);
         paint.setColor(prev);
-        canvas.restore();
-    }
-
-    private void updateAndDrawEasterBunny(Canvas canvas, int w, int h, float dt, float dimFactor) {
-        bunnyPauseSec -= dt;
-        if (!bunnyActive && bunnyPauseSec <= 0f) {
-            bunnyActive = true;
-            bunnyX = -0.16f;
-            bunnyDirection = 1f;
-        }
-        if (bunnyActive) {
-            bunnyX += bunnyDirection * 0.16f * dt;
-            float bunnyY = h - 17f * density;
-            for (int i = 0; i < PARTICLE_COUNT; i += 2) {
-                if (!bunnyCarrying && easterSettled[i] && !easterCollected[i] && easterRollSec[i] <= 0f
-                        && Math.abs(x[i] - bunnyX) < 0.055f) {
-                    easterCollected[i] = true;
-                    bunnyCarrying = true;
-                    break;
-                }
-            }
-            if (bunnyX > 1.18f) {
-                bunnyActive = false;
-                bunnyCarrying = false;
-                bunnyPauseSec = 12f + rng.nextFloat() * 10f;
-            }
-            drawEasterBunny(canvas, bunnyX * w, bunnyY, dimFactor);
-        }
-    }
-
-    private void drawEasterBunny(Canvas canvas, float cx, float cy, float dimFactor) {
-        int a = Math.max(80, Math.min(255, Math.round(245f * dimFactor)));
-        paint.setColor(Color.argb(a, 248, 246, 240));
-        float unit = density * sizeScale;
-        canvas.save();
-        canvas.translate(cx, cy);
-        canvas.scale(bunnyDirection, 1f);
-        canvas.drawOval(-12f * unit, -16f * unit, 12f * unit, 7f * unit, paint);
-        canvas.drawCircle(10f * unit, -17f * unit, 8f * unit, paint);
-        canvas.drawOval(5f * unit, -39f * unit, 11f * unit, -19f * unit, paint);
-        canvas.drawOval(13f * unit, -38f * unit, 19f * unit, -19f * unit, paint);
-        paint.setColor(Color.argb(a, 238, 155, 175));
-        canvas.drawOval(7f * unit, -36f * unit, 9f * unit, -22f * unit, paint);
-        canvas.drawOval(15f * unit, -35f * unit, 17f * unit, -22f * unit, paint);
-        paint.setColor(Color.argb(a, 55, 48, 55));
-        canvas.drawCircle(13f * unit, -19f * unit, 1.2f * unit, paint);
-        if (bunnyCarrying) {
-            paint.setColor(Color.argb(a, 248, 186, 218));
-            ovalBounds.set(-13f * unit, -28f * unit, -3f * unit, -14f * unit);
-            canvas.drawOval(ovalBounds, paint);
-        }
         canvas.restore();
     }
 
