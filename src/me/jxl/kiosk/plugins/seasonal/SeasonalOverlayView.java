@@ -44,6 +44,8 @@ final class SeasonalOverlayView extends View {
     private final float[] y = new float[PARTICLE_COUNT];
     private final float[] vxDpPerSec = new float[PARTICLE_COUNT];
     private final float[] vyDpPerSec = new float[PARTICLE_COUNT];
+    private final float[] sparkDepth = new float[PARTICLE_COUNT];
+    private final float[] sparkDepthVelocity = new float[PARTICLE_COUNT];
     private final float[] ageSec = new float[PARTICLE_COUNT];
     private final float[] lifeSec = new float[PARTICLE_COUNT];
     private final float[] sparkDelaySec = new float[PARTICLE_COUNT];
@@ -162,15 +164,21 @@ final class SeasonalOverlayView extends View {
             if (i < start + count) {
                 double angle = rng.nextDouble() * Math.PI * 2.0;
                 float roll = rng.nextFloat();
-                float speed = roll < 0.18f ? 35f + rng.nextFloat() * 55f
-                    : (roll < 0.48f ? 95f + rng.nextFloat() * 85f : 185f + rng.nextFloat() * 205f);
+                // Keep a deliberate inner cloud so dense bursts do not become hollow rings.
+                boolean innerSpark = roll < 0.22f;
+                float speed = innerSpark ? 6f + rng.nextFloat() * 29f
+                    : (roll < 0.43f ? 35f + rng.nextFloat() * 55f
+                    : (roll < 0.70f ? 95f + rng.nextFloat() * 85f : 185f + rng.nextFloat() * 205f));
                 speed *= fallSpeedScale;
                 x[i] = rocketX[slot]; y[i] = rocketY[slot];
                 vxDpPerSec[i] = (float) Math.cos(angle) * speed;
-                vyDpPerSec[i] = (float) Math.sin(angle) * speed - 20f * fallSpeedScale;
+                vyDpPerSec[i] = (float) Math.sin(angle) * speed - (innerSpark ? 3f : 20f) * fallSpeedScale;
+                sparkDepth[i] = (rng.nextFloat() - 0.5f) * (innerSpark ? 1.6f : 1.1f);
+                sparkDepthVelocity[i] = (rng.nextFloat() - 0.5f) * (innerSpark ? 1.7f : 1.2f);
                 sparkDelaySec[i] = rng.nextFloat() * 0.12f;
                 ageSec[i] = 0f;
-                lifeSec[i] = (1.85f + rng.nextFloat() * 0.85f) * lifetimeScale;
+                lifeSec[i] = (innerSpark ? 2.35f + rng.nextFloat() * 0.9f
+                    : 1.85f + rng.nextFloat() * 0.85f) * lifetimeScale;
                 paletteIndex[i] = i % 4;
             } else {
                 ageSec[i] = 99f;
@@ -718,16 +726,28 @@ final class SeasonalOverlayView extends View {
                 vxDpPerSec[i] *= (1f - 0.48f * dt);
                 x[i] += (vxDpPerSec[i] * density * dt) / w;
                 y[i] += (vyDpPerSec[i] * density * dt) / h;
+                // Simulated depth: particles grow brighter/larger as they approach,
+                // and shrink as they recede, while retaining their burst trajectory.
+                sparkDepth[i] += sparkDepthVelocity[i] * dt;
+                if (sparkDepth[i] > 1f) {
+                    sparkDepth[i] = 1f;
+                    sparkDepthVelocity[i] = -Math.abs(sparkDepthVelocity[i]) * 0.72f;
+                } else if (sparkDepth[i] < -1f) {
+                    sparkDepth[i] = -1f;
+                    sparkDepthVelocity[i] = Math.abs(sparkDepthVelocity[i]) * 0.72f;
+                }
+                float depthScale = 1f + sparkDepth[i] * 0.52f;
 
                 float lifeRatio = activeAge / Math.max(0.25f, lifeSec[i]);
                 float fade = (lifeRatio < 0.45f)
                     ? 1.0f
                     : Math.max(0f, 1.0f - ((lifeRatio - 0.45f) / 0.55f));
                 int sparkColor = pal[paletteIndex[i] % pal.length];
-                int a = Math.max(0, Math.min(255, Math.round(255f * dimFactor * fade)));
+                int a = Math.max(0, Math.min(255, Math.round(255f * dimFactor * fade
+                    * (0.82f + Math.max(0f, sparkDepth[i]) * 0.18f))));
                 paint.setColor(Color.argb(a, Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
 
-                float r = (2.8f + (i % 3) * 0.9f) * sizeScale * density;
+                float r = (2.8f + (i % 3) * 0.9f) * sizeScale * density * depthScale;
                 if (fireworksQuality == 0) {
                     paint.setColor(Color.argb(Math.max(0, a / 5), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
                     canvas.drawCircle(x[i] * w, y[i] * h, r * 2.7f, paint);
