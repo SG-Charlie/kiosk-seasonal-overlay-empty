@@ -489,7 +489,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             float presetScale = fireworksQuality == 1 ? 0.60f : (fireworksQuality == 2 ? 0.30f : 1f);
             return Math.max(10, Math.round(selectedCount * presetScale));
         }
-        if (mode == SeasonalOverlayView.SeasonMode.SNOW) return snowQualityPreset == 1 ? 300 : (snowQualityPreset == 2 ? 150 : 500);\n        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
+        if (mode == SeasonalOverlayView.SeasonMode.SNOW) return snowQualityPreset == 1 ? 300 : (snowQualityPreset == 2 ? 150 : 500);
+        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
         if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) return Math.min(400, birthdayBalloons + birthdayConfetti);
         Integer count = particleCounts.get(mode);
         return count == null ? 140 : count;
