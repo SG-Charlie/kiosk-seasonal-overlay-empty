@@ -143,7 +143,8 @@ final class SeasonalOverlayView extends View {
         currentPaletteIdx[slot] = (currentPaletteIdx[slot] + 1 + rng.nextInt(FIREWORK_PALETTES.length - 1)) % FIREWORK_PALETTES.length;
         rocketTargetX[slot] = slot == 0 ? 0.08f + rng.nextFloat() * 0.84f : 0.12f + rng.nextFloat() * 0.76f;
         rocketTargetY[slot] = 0.12f + rng.nextFloat() * 0.34f;
-        rocketX[slot] = rocketTargetX[slot] + (rng.nextFloat() - 0.5f) * 0.08f;
+        // Every rocket launches from a shared point near the bottom centre.
+        rocketX[slot] = 0.5f;
         rocketY[slot] = 1.05f;
         fireworkTimerSec[slot] = 0f;
         fireworkPhase[slot] = initialReady ? 2 : 0;
@@ -680,14 +681,24 @@ final class SeasonalOverlayView extends View {
         int leadColor = pal[0];
 
         if (fireworkPhase[slot] == 0) {
-            float progress = Math.min(1f, fireworkTimerSec[slot] / 0.55f);
-            rocketX[slot] = rocketX[slot] + (rocketTargetX[slot] - rocketX[slot]) * Math.min(1f, dt * 8f);
-            rocketY[slot] = 1.04f - (1.04f - rocketTargetY[slot]) * (1f - (1f - progress) * (1f - progress));
+            float progress = Math.min(1f, fireworkTimerSec[slot] / 0.72f);
+            float startX = 0.5f;
+            float startY = 1.05f;
+            float controlX = 0.5f + (rocketTargetX[slot] - 0.5f) * 0.72f;
+            float controlY = 0.57f - Math.abs(rocketTargetX[slot] - 0.5f) * 0.10f;
+            float inverse = 1f - progress;
+            rocketX[slot] = inverse * inverse * startX + 2f * inverse * progress * controlX
+                + progress * progress * rocketTargetX[slot];
+            rocketY[slot] = inverse * inverse * startY + 2f * inverse * progress * controlY
+                + progress * progress * rocketTargetY[slot];
 
             for (int t = 5; t >= 0; t--) {
-                float trailFrac = t * 0.032f;
-                float ty = Math.min(1.06f, rocketY[slot] + trailFrac);
-                float tx = rocketX[slot] + (float) Math.sin((progress - t * 0.08f) * 12f) * 0.008f;
+                float trailProgress = Math.max(0f, progress - t * 0.055f);
+                float trailInverse = 1f - trailProgress;
+                float tx = trailInverse * trailInverse * startX + 2f * trailInverse * trailProgress * controlX
+                    + trailProgress * trailProgress * rocketTargetX[slot];
+                float ty = trailInverse * trailInverse * startY + 2f * trailInverse * trailProgress * controlY
+                    + trailProgress * trailProgress * rocketTargetY[slot];
                 int trailAlpha = Math.max(30, Math.min(255, Math.round((245f - t * 38f) * dimFactor)));
                 paint.setColor(Color.argb(trailAlpha, Color.red(leadColor), Color.green(leadColor), Color.blue(leadColor)));
                 float rad = Math.max(2.5f, (4.8f - t * 0.55f) * sizeScale * density);
