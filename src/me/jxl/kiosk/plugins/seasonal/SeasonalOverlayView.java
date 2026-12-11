@@ -343,7 +343,7 @@ final class SeasonalOverlayView extends View {
                             y[i] = 0.045f + rng.nextFloat() * 0.035f;
                             vyDpPerSec[i] = 0f;
                             vxDpPerSec[i] *= 0.12f;
-                        } else if (y[i] < -0.18f) resetParticle(i, false);
+                        } else if (y[i] < -0.18f && balloonPopAfterSec > 0f) resetParticle(i, false);
                     } else {
                         x[i] += (float)Math.sin(timeSec * 0.28f + phase[i]) * 0.000035f;
                         y[i] += (float)Math.sin(timeSec * 1.15f + settledBobPhase[i]) * 0.000018f;
