@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.17",
+  "version": "0.4.18",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -84,116 +84,143 @@
     {
       "key": "snowSize",
       "title": "Snow particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Snow"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "leavesSize",
       "title": "Leaves particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Leaves"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "halloweenSize",
       "title": "Halloween particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Halloween"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "newYearSize",
       "title": "Fireworks particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Fireworks"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "easterSize",
       "title": "Easter particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "birthdaySize",
       "title": "Birthday particle size",
-      "type": "select",
+      "type": "number",
       "options": [
         "Small",
         "Medium",
         "Large"
       ],
-      "default": "Medium",
+      "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "description": "Particle size multiplier."
     },
     {
       "key": "snowParticleCount",
       "title": "Snow particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "140",
+      "default": 140,
       "group": "Overlay options",
-      "description": "Controls how many snow objects are active.",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Snow"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "snowLandingEnabled",
@@ -210,20 +237,23 @@
     {
       "key": "leavesParticleCount",
       "title": "Leaves particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "140",
+      "default": 140,
       "group": "Overlay options",
-      "description": "Controls how many leaves objects are active.",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Leaves"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "leavesLandingEnabled",
@@ -240,20 +270,23 @@
     {
       "key": "halloweenParticleCount",
       "title": "Halloween particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "140",
+      "default": 140,
       "group": "Overlay options",
-      "description": "Controls how many halloween objects are active.",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Halloween"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "halloweenLandingEnabled",
@@ -270,20 +303,23 @@
     {
       "key": "newYearParticleCount",
       "title": "Fireworks particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "140",
+      "default": 140,
       "group": "Overlay options",
-      "description": "Controls how many fireworks objects are active.",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Fireworks"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "newYearLandingEnabled",
@@ -300,20 +336,23 @@
     {
       "key": "easterParticleCount",
       "title": "Easter particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "40",
+      "default": 40,
       "group": "Overlay options",
-      "description": "Controls how many eggs are active; .",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "easterLandingEnabled",
@@ -330,20 +369,23 @@
     {
       "key": "birthdayParticleCount",
       "title": "Birthday particle count",
-      "type": "select",
+      "type": "number",
       "options": [
         "40",
         "70",
         "100",
         "140"
       ],
-      "default": "140",
+      "default": 140,
       "group": "Overlay options",
-      "description": "Controls how many birthday objects are active.",
+      "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
-      }
+      },
+      "min": 10,
+      "max": 400,
+      "step": 5
     },
     {
       "key": "birthdayLandingEnabled",
@@ -551,6 +593,209 @@
         }
       ],
       "maxItems": 32
+    },
+    {
+      "key": "halloweenPumpkins",
+      "title": "Pumpkins count",
+      "type": "number",
+      "default": 56,
+      "min": 0,
+      "max": 400,
+      "step": 1,
+      "group": "Overlay options",
+      "description": "Number of pumpkins displayed.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "halloweenBats",
+      "title": "Bats count",
+      "type": "number",
+      "default": 42,
+      "min": 0,
+      "max": 400,
+      "step": 1,
+      "group": "Overlay options",
+      "description": "Number of bats displayed.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "halloweenGhosts",
+      "title": "Ghosts count",
+      "type": "number",
+      "default": 42,
+      "min": 0,
+      "max": 400,
+      "step": 1,
+      "group": "Overlay options",
+      "description": "Number of ghosts displayed.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "halloweenPumpkinSize",
+      "title": "Pumpkin size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay options",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "halloweenBatSize",
+      "title": "Bat size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay options",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "halloweenGhostSize",
+      "title": "Ghost size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay options",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
+      "key": "birthdayBalloons",
+      "title": "Balloon count",
+      "type": "number",
+      "default": 35,
+      "min": 0,
+      "max": 400,
+      "step": 1,
+      "group": "Overlay options",
+      "description": "Number of balloon count displayed.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "birthdayConfetti",
+      "title": "Confetti count",
+      "type": "number",
+      "default": 105,
+      "min": 0,
+      "max": 400,
+      "step": 1,
+      "group": "Overlay options",
+      "description": "Number of confetti count displayed.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "birthdayBalloonSize",
+      "title": "Balloon size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay options",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "birthdayConfettiSize",
+      "title": "Confetti size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay options",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "advancedEnabled",
+      "title": "Enable advanced motion controls",
+      "type": "boolean",
+      "default": false,
+      "group": "Overlay options",
+      "description": "Reveal detailed movement and timing controls for the selected overlay."
+    },
+    {
+      "key": "advancedFallSpeed",
+      "title": "Fall / movement speed",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.05,
+      "group": "Advanced motion",
+      "description": "Scales falling and gravity-driven movement.",
+      "visibleWhen": {
+        "key": "advancedEnabled",
+        "equals": true
+      }
+    },
+    {
+      "key": "advancedSpawnInterval",
+      "title": "Spawn interval",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.05,
+      "group": "Advanced motion",
+      "description": "Scales the delay between particle arrivals.",
+      "visibleWhen": {
+        "key": "advancedEnabled",
+        "equals": true
+      }
+    },
+    {
+      "key": "advancedLifetime",
+      "title": "Particle lifetime",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.05,
+      "group": "Advanced motion",
+      "description": "Scales how long particles remain before respawning.",
+      "visibleWhen": {
+        "key": "advancedEnabled",
+        "equals": true
+      }
     }
   ]
 }
