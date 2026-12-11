@@ -281,8 +281,8 @@ final class SeasonalOverlayView extends View {
     }
     void setHalloweenMix(int pumpkins, int bats, int ghosts) {
         int p = Math.max(0, Math.min(PARTICLE_COUNT, pumpkins));
-        int b = Math.max(0, Math.min(PARTICLE_COUNT, bats));
-        int g = Math.max(0, Math.min(PARTICLE_COUNT, ghosts));
+        int b = Math.max(0, Math.min(PARTICLE_COUNT - p, bats));
+        int g = Math.max(0, Math.min(PARTICLE_COUNT - p - b, ghosts));
         if (p != halloweenPumpkinCount || b != halloweenBatCount || g != halloweenGhostCount) {
             halloweenPumpkinCount = p; halloweenBatCount = b; halloweenGhostCount = g;
             for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
@@ -291,7 +291,7 @@ final class SeasonalOverlayView extends View {
     }
     void setBirthdayMix(int balloons, int confetti) {
         int b = Math.max(0, Math.min(PARTICLE_COUNT, balloons));
-        int c = Math.max(0, Math.min(PARTICLE_COUNT, confetti));
+        int c = Math.max(0, Math.min(PARTICLE_COUNT - b, confetti));
         if (b != birthdayBalloonCount || c != birthdayConfettiCount) {
             birthdayBalloonCount = b; birthdayConfettiCount = c;
             for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
