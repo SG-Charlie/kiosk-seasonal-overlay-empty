@@ -47,6 +47,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile float balloonPopAfterSec = 18f;
     private volatile int fireworksQuality = 0;
     private volatile int snowStylePreset = 1;
+    private volatile int snowQualityPreset = 0;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -67,7 +68,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             particleCounts.put(m, m == SeasonalOverlayView.SeasonMode.FIREWORKS ? 2000 : ((m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140));
             fallSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 2f : 1f);
             driftSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.7f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 1.75f : 1f));
-            particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.25f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
+            particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.9f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
             advancedEnabledByMode.put(m, Boolean.FALSE);
             spawnIntervals.put(m, 1f);
         }
@@ -153,7 +154,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "fireworks");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
-            snowPileAttraction = readFloat(settings, "snowPileAttractionScale", 0.05f, 0.01f, 0.09f);
+            snowPileAttraction = 0.05f;
             leavesPileAttraction = readFloat(settings, "leavesPileAttractionScale", 0.05f, 0.01f, 0.09f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
@@ -171,6 +172,9 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             Object quality = settings.get("newYearQualityPreset");
             if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
             snowStylePreset = 1; // Crosswind is the fixed Snow baseline.
+            Object snowQuality = settings.get("snowQualityPreset");
+            snowQualityPreset = snowQuality instanceof String && "Medium".equals(snowQuality) ? 1 : (snowQuality instanceof String && "Low".equals(snowQuality) ? 2 : 0);
+            particleLifetimes.put(SeasonalOverlayView.SeasonMode.SNOW, 0.9f);
             balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
@@ -304,7 +308,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         fallSpeeds.put(mode, readFloatValue(controls.get("fallSpeed"), fallSpeeds.get(mode), 0.1f, 4f));
         driftSpeeds.put(mode, readFloatValue(controls.get("driftSpeed"), driftSpeeds.get(mode), 0.1f, 4f));
         spawnIntervals.put(mode, readFloatValue(controls.get("spawnInterval"), 1f, 0.25f, 3f));
-        particleLifetimes.put(mode, readFloat(settings, prefix + "ParticleLifetime", particleLifetimes.get(mode), 0.05f, 3f));
+        particleLifetimes.put(mode, mode == SeasonalOverlayView.SeasonMode.SNOW ? 0.9f : readFloat(settings, prefix + "ParticleLifetime", particleLifetimes.get(mode), 0.05f, 3f));
     }
 
     private void loadModeSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
@@ -485,7 +489,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             float presetScale = fireworksQuality == 1 ? 0.60f : (fireworksQuality == 2 ? 0.30f : 1f);
             return Math.max(10, Math.round(selectedCount * presetScale));
         }
-        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
+        if (mode == SeasonalOverlayView.SeasonMode.SNOW) return snowQualityPreset == 1 ? 300 : (snowQualityPreset == 2 ? 150 : 500);\n        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
         if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) return Math.min(400, birthdayBalloons + birthdayConfetti);
         Integer count = particleCounts.get(mode);
         return count == null ? 140 : count;
