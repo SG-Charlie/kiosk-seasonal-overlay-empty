@@ -328,7 +328,7 @@ final class SeasonalOverlayView extends View {
         postInvalidateOnAnimation();
     }
     void setPileAttraction(float attraction) {
-        pileAttraction = Math.max(0.05f, Math.min(1f, attraction));
+        pileAttraction = Math.max(0.01f, Math.min(0.09f, attraction));
         postInvalidateOnAnimation();
     }
 
