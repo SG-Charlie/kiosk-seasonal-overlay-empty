@@ -21,7 +21,7 @@ final class SeasonalOverlayView extends View {
         BIRTHDAY
     }
 
-    private static final int PARTICLE_COUNT = 1000;
+    private static final int PARTICLE_COUNT = 2000;
     private static final int LANDING_COUNT = 36;
     private static int BURST_SPARK_COUNT = 120;
     private static final long FRAME_MIN_MS = 33L;
