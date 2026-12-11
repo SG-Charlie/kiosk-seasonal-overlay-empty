@@ -63,7 +63,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         for (SeasonalOverlayView.SeasonMode m : SeasonalOverlayView.SeasonMode.values()) {
             sizeScales.put(m, 1.0f);
             landingByMode.put(m, Boolean.FALSE);
-            particleCounts.put(m, (m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140);
+            particleCounts.put(m, m == SeasonalOverlayView.SeasonMode.FIREWORKS ? 1000 : ((m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140));
             fallSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 2f : 1f);
             driftSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.7f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 1.75f : 1f));
             particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.25f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
