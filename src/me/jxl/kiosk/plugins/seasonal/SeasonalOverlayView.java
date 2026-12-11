@@ -139,12 +139,24 @@ final class SeasonalOverlayView extends View {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             if (i < BURST_SPARK_COUNT) {
                 double angle = rng.nextDouble() * Math.PI * 2.0;
-                float speedRoll = (float) Math.pow(rng.nextFloat(), 1.65);
-                float speed = (28f + speedRoll * 330f) * fallSpeedScale;
+                float speedRoll = rng.nextFloat();
+                float speed;
+                if (speedRoll < 0.18f) {
+                    // A few short, slow sparks close to the centre.
+                    speed = 35f + rng.nextFloat() * 55f;
+                } else if (speedRoll < 0.48f) {
+                    // A middle group gives the burst body and texture.
+                    speed = 95f + rng.nextFloat() * 85f;
+                } else {
+                    // The faster sparks create long, bright streaks around the edge.
+                    speed = 185f + rng.nextFloat() * 205f;
+                }
+                // The overlay's movement-speed control scales the complete burst radius.
+                speed *= fallSpeedScale;
                 x[i] = rocketX;
                 y[i] = rocketY;
                 vxDpPerSec[i] = (float) Math.cos(angle) * speed;
-                vyDpPerSec[i] = (float) Math.sin(angle) * speed - 20f;
+                vyDpPerSec[i] = (float) Math.sin(angle) * speed - 20f * fallSpeedScale;
                 sparkDelaySec[i] = rng.nextFloat() * 0.12f;
                 ageSec[i] = 0f;
                 lifeSec[i] = (1.85f + rng.nextFloat() * 0.85f) * lifetimeScale;
