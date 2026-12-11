@@ -63,7 +63,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         for (SeasonalOverlayView.SeasonMode m : SeasonalOverlayView.SeasonMode.values()) {
             sizeScales.put(m, 1.0f);
             landingByMode.put(m, Boolean.FALSE);
-            particleCounts.put(m, m == SeasonalOverlayView.SeasonMode.FIREWORKS ? 1000 : ((m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140));
+            particleCounts.put(m, m == SeasonalOverlayView.SeasonMode.FIREWORKS ? 2000 : ((m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140));
             fallSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 2f : 1f);
             driftSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.7f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 1.75f : 1f));
             particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.25f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
@@ -309,7 +309,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         Object landing = settings.get(prefix + "LandingEnabled");
         if (landing instanceof Boolean) landingByMode.put(mode, (Boolean) landing);
         Object count = settings.get(prefix + "ParticleCount");
-        int maximumCount = mode == SeasonalOverlayView.SeasonMode.FIREWORKS ? 1000 : 400;
+        int maximumCount = mode == SeasonalOverlayView.SeasonMode.FIREWORKS ? 2000 : 400;
         if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(maximumCount, ((Number) count).intValue())));
         else if (count instanceof String) {
             try { particleCounts.put(mode, Math.max(10, Math.min(maximumCount, Integer.parseInt((String) count)))); }
@@ -479,7 +479,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
 
     private int particleCountFor(SeasonalOverlayView.SeasonMode mode) {
         if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) {
-            int selectedCount = Math.min(1000, particleCounts.getOrDefault(mode, 1000));
+            int selectedCount = Math.min(2000, particleCounts.getOrDefault(mode, 2000));
             float presetScale = fireworksQuality == 1 ? 0.5f : (fireworksQuality == 2 ? 0.25f : 1f);
             return Math.max(10, Math.round(selectedCount * presetScale));
         }
