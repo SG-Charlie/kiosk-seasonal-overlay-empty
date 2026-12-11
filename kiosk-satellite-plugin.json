@@ -268,27 +268,6 @@
       }
     },
     {
-      "key": "halloweenParticleCount",
-      "title": "Halloween particle count",
-      "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
-      "default": 140,
-      "group": "Overlay options",
-      "description": "Number of active particles (maximum 400).",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Halloween"
-      },
-      "min": 10,
-      "max": 400,
-      "step": 5
-    },
-    {
       "key": "halloweenLandingEnabled",
       "title": "Let pumpkins land and gather",
       "type": "boolean",
@@ -365,27 +344,6 @@
         "key": "seasonMode",
         "equals": "Easter"
       }
-    },
-    {
-      "key": "birthdayParticleCount",
-      "title": "Birthday particle count",
-      "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
-      "default": 140,
-      "group": "Overlay options",
-      "description": "Number of active particles (maximum 400).",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Birthday"
-      },
-      "min": 10,
-      "max": 400,
-      "step": 5
     },
     {
       "key": "birthdayLandingEnabled",
