@@ -87,6 +87,7 @@ final class SeasonalOverlayView extends View {
     private float balloonTypeSizeScale = 1f, confettiSizeScale = 1f;
     private float fallSpeedScale = 1f, driftSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
     private float pileAttraction = 1f;
+    private int snowStylePreset = 0;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
     private boolean nightMode = false;
@@ -240,7 +241,12 @@ final class SeasonalOverlayView extends View {
         float fallTimeFloor = Math.max(8f, screenHeightDp / Math.max(8f, minimumFallSpeed) * 1.25f);
         lifeSec[i] = Math.max(fallTimeFloor, (mode == SeasonMode.HALLOWEEN ? 12f + rng.nextFloat() * 6f : 8f) * lifetimeScale);
         float baseDrift = (10f + rng.nextFloat() * 16f) * driftSpeedScale;
-        if (mode == SeasonMode.LEAVES) {
+        if (mode == SeasonMode.SNOW) {
+            if (snowStylePreset == 0) { baseFall *= 0.82f; baseDrift *= 0.55f; }
+            else if (snowStylePreset == 1) { baseFall *= 0.95f; baseDrift *= 1.45f; }
+            else if (snowStylePreset == 2) { baseFall *= 0.68f; baseDrift *= 0.72f; }
+            else { baseFall *= 1.35f; baseDrift *= 1.8f; }
+        } else if (mode == SeasonMode.LEAVES) {
             baseFall *= 0.75f;
             baseDrift *= 1.15f;
         } else if (mode == SeasonMode.HALLOWEEN) {
@@ -371,6 +377,11 @@ final class SeasonalOverlayView extends View {
         lifetimeScale = nextLife;
         postInvalidateOnAnimation();
     }
+    void setSnowStylePreset(int preset) {
+        snowStylePreset = Math.max(0, Math.min(3, preset));
+        postInvalidateOnAnimation();
+    }
+
     void setPileAttraction(float attraction) {
         pileAttraction = Math.max(0.01f, Math.min(0.09f, attraction));
         postInvalidateOnAnimation();
@@ -557,6 +568,22 @@ final class SeasonalOverlayView extends View {
 
                     x[i] += ((vxDpPerSec[i] * sway + flutter * 7f) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * 0.8f * density * dt) / h;
+                } else if (mode == SeasonMode.SNOW) {
+                    float windAmplitude;
+                    float gustRate;
+                    float turbulence;
+                    switch (snowStylePreset) {
+                        case 1: windAmplitude = 34f; gustRate = 0.62f; turbulence = 12f; break;
+                        case 2: windAmplitude = 9f; gustRate = 0.28f; turbulence = 3f; break;
+                        case 3: windAmplitude = 62f; gustRate = 0.92f; turbulence = 20f; break;
+                        default: windAmplitude = 5f; gustRate = 0.34f; turbulence = 2f; break;
+                    }
+                    float broadGust = (float)Math.sin(timeSec * gustRate + phase[i] * 0.22f);
+                    float localGust = (float)Math.sin(timeSec * (gustRate * 2.7f) + phase[i] * 1.7f);
+                    float windTarget = broadGust * windAmplitude + localGust * turbulence;
+                    vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * (snowStylePreset == 3 ? 1.8f : 1.15f));
+                    x[i] += (vxDpPerSec[i] * density * dt) / w;
+                    y[i] += (vyDpPerSec[i] * density * dt) / h;
                 } else {
                     float swayWave = (float) Math.cos(timeSec * 1.7f + phase[i]);
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
@@ -628,7 +655,15 @@ final class SeasonalOverlayView extends View {
         // Contacts above this limit are ignored, so falling particles continue
         // down and settle on a lower particle or the screen edge instead.
         float particleHeightPx = mode == SeasonMode.LEAVES ? radius * 1.6f : radius * 2f;
-        float maxStackHeightPx = Math.min(h * 0.95f, particleHeightPx * 3f);
+        float stackMultiplier = 2.0f;
+        float horizontalReachScale = 1.0f;
+        float verticalReachScale = 1.0f;
+        if (mode == SeasonMode.SNOW) {
+            if (snowStylePreset == 1) { stackMultiplier = 1.45f; horizontalReachScale = 0.88f; verticalReachScale = 0.82f; }
+            else if (snowStylePreset == 2) { stackMultiplier = 3.0f; horizontalReachScale = 1.12f; verticalReachScale = 1.08f; }
+            else if (snowStylePreset == 3) { stackMultiplier = 1.8f; horizontalReachScale = 1.05f; verticalReachScale = 0.90f; }
+        }
+        float maxStackHeightPx = Math.min(h * 0.95f, particleHeightPx * stackMultiplier);
         float stackTopY = 1f - maxStackHeightPx / Math.max(1f, h);
 
         // Prefer a nearby side support, not a directly-underneath support.
@@ -639,8 +674,8 @@ final class SeasonalOverlayView extends View {
             float dy = (y[index] - y[n]) * h;
             float other = effectiveRadiusPx(n);
             float contact = radius + other;
-            float horizontalReach = 1.0f + 0.55f * pileAttraction;
-            float verticalReach = 0.50f + 0.45f * pileAttraction;
+            float horizontalReach = (1.0f + 0.55f * pileAttraction) * horizontalReachScale;
+            float verticalReach = (0.50f + 0.45f * pileAttraction) * verticalReachScale;
             if (Math.abs(dx) < contact * horizontalReach && Math.abs(dy) < contact * verticalReach
                     && Math.abs(dx) > contact * 0.30f) {
                 float candidateY = y[n] - contact * 0.48f / h;
