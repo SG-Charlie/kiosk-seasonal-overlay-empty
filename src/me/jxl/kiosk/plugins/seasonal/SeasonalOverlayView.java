@@ -144,7 +144,7 @@ final class SeasonalOverlayView extends View {
                 vyDpPerSec[i] = (float) Math.sin(angle) * speed - 20f;
                 sparkDelaySec[i] = rng.nextFloat() * 0.12f;
                 ageSec[i] = 0f;
-                lifeSec[i] = 1.85f + rng.nextFloat() * 0.85f;
+                lifeSec[i] = (1.85f + rng.nextFloat() * 0.85f) * lifetimeScale;
                 paletteIndex[i] = i % 4;
             } else {
                 ageSec[i] = 99f;
@@ -216,6 +216,9 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
+        if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) {
+            particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
+        }
         if (mode == SeasonMode.HALLOWEEN) {
             int total = Math.max(1, halloweenPumpkinCount + halloweenBatCount + halloweenGhostCount);
             int slot = i % total;
@@ -225,10 +228,10 @@ final class SeasonalOverlayView extends View {
         }
         if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 1) {
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (18f + rng.nextFloat() * 26f);
-            vyDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f);
+            vyDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f) * fallSpeedScale;
         } else if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 2) {
             vyDpPerSec[i] = 0f;
-            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (7f + rng.nextFloat() * 10f);
+            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (7f + rng.nextFloat() * 10f) * fallSpeedScale;
         }
     }
 
