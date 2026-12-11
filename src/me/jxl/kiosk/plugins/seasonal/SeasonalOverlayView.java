@@ -795,8 +795,8 @@ final class SeasonalOverlayView extends View {
             if (fireworksQuality == 0) for (int i = base; i < base + sparkCount; i++) {
                 if (!fragmentSpawned[i] || fragmentAge[i] >= fragmentLife[i]) continue;
                 fragmentAge[i] += dt;
-                fragmentVx[i] *= (1f - 0.72f * dt);
-                fragmentVy[i] *= (1f - 0.72f * dt);
+                fragmentVx[i] *= (1f - 0.25f * dt);
+                fragmentVy[i] *= (1f - 0.25f * dt);
                 fragmentVy[i] += 300f * fallSpeedScale * dt;
                 fragmentX[i] += (fragmentVx[i] * density * dt) / w;
                 fragmentY[i] += (fragmentVy[i] * density * dt) / h;
