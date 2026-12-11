@@ -306,9 +306,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         Object landing = settings.get(prefix + "LandingEnabled");
         if (landing instanceof Boolean) landingByMode.put(mode, (Boolean) landing);
         Object count = settings.get(prefix + "ParticleCount");
-        if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(400, ((Number) count).intValue())));
+        int maximumCount = mode == SeasonalOverlayView.SeasonMode.FIREWORKS ? 1000 : 400;
+        if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(maximumCount, ((Number) count).intValue())));
         else if (count instanceof String) {
-            try { particleCounts.put(mode, Math.max(10, Math.min(400, Integer.parseInt((String) count)))); }
+            try { particleCounts.put(mode, Math.max(10, Math.min(maximumCount, Integer.parseInt((String) count)))); }
             catch (NumberFormatException ignored) {}
         }
     }
