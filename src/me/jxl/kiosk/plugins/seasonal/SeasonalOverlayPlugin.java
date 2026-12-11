@@ -384,6 +384,9 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             String legacyType = "Easter".equalsIgnoreCase(overlay)
                 ? String.valueOf(rule.get("easterRuleType"))
                 : ("Snow".equalsIgnoreCase(overlay) ? String.valueOf(rule.get("snowRuleType")) : "");
+            if (("null".equalsIgnoreCase(legacyType) || legacyType.isEmpty()) && special) {
+                legacyType = String.valueOf(rule.get("ruleType"));
+            }
             if (("null".equalsIgnoreCase(periodType) || periodType.isEmpty()
                     || ("Date range".equalsIgnoreCase(periodType) && !legacyType.isEmpty()
                         && !"null".equalsIgnoreCase(legacyType)
