@@ -495,8 +495,15 @@ final class SeasonalOverlayView extends View {
         boolean foundSupport = y[index] >= bestY;
         float bestDistance = Float.MAX_VALUE;
 
+        // Cap snow and leaf piles at three times one particle's visible height.
+        // Contacts above this limit are ignored, so falling particles continue
+        // down and settle on a lower particle or the screen edge instead.
+        float particleHeightPx = mode == SeasonMode.LEAVES ? radius * 1.6f : radius * 2f;
+        float maxStackHeightPx = Math.min(h * 0.95f, particleHeightPx * 3f);
+        float stackTopY = 1f - maxStackHeightPx / Math.max(1f, h);
+
         // Prefer a nearby side support, not a directly-underneath support.
-        // This builds low, overlapping mounds instead of narrow vertical towers.
+        // Only accept supports whose resulting resting position is below the cap.
         for (int n = 0; n < activeParticleCount; n++) {
             if (n == index || !settled[n]) continue;
             float dx = (x[index] - x[n]) * w;
@@ -508,7 +515,8 @@ final class SeasonalOverlayView extends View {
                 float candidateY = y[n] - contact * 0.48f / h;
                 float candidateX = x[n] + (dx >= 0f ? 1f : -1f) * contact * 0.72f / w;
                 float distance = Math.abs(dx) + Math.abs(dy) * 0.35f;
-                if (candidateY < y[index] && candidateY > 0.02f && distance < bestDistance) {
+                if (candidateY < y[index] && candidateY >= stackTopY
+                        && candidateY > 0.02f && distance < bestDistance) {
                     bestDistance = distance;
                     bestY = candidateY;
                     bestX = Math.max(rx, Math.min(1f - rx, candidateX));
@@ -518,11 +526,6 @@ final class SeasonalOverlayView extends View {
             }
         }
         if (!foundSupport) return false;
-        float maxPileHeight = mode == SeasonMode.EASTER ? 0.24f : pileLimit;
-        if (bestY < 1f - maxPileHeight) {
-            resetParticle(index, false);
-            return false;
-        }
         x[index] = bestX;
         y[index] = Math.max(ry, bestY);
         vyDpPerSec[index] = 0f;
