@@ -216,7 +216,7 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
-        if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) {
+        if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
             particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN) {
@@ -278,14 +278,22 @@ final class SeasonalOverlayView extends View {
         postInvalidateOnAnimation();
     }
     void setHalloweenMix(int pumpkins, int bats, int ghosts) {
-        halloweenPumpkinCount = Math.max(0, Math.min(PARTICLE_COUNT, pumpkins));
-        halloweenBatCount = Math.max(0, Math.min(PARTICLE_COUNT, bats));
-        halloweenGhostCount = Math.max(0, Math.min(PARTICLE_COUNT, ghosts));
+        int p = Math.max(0, Math.min(PARTICLE_COUNT, pumpkins));
+        int b = Math.max(0, Math.min(PARTICLE_COUNT, bats));
+        int g = Math.max(0, Math.min(PARTICLE_COUNT, ghosts));
+        if (p != halloweenPumpkinCount || b != halloweenBatCount || g != halloweenGhostCount) {
+            halloweenPumpkinCount = p; halloweenBatCount = b; halloweenGhostCount = g;
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+        }
         postInvalidateOnAnimation();
     }
     void setBirthdayMix(int balloons, int confetti) {
-        birthdayBalloonCount = Math.max(0, Math.min(PARTICLE_COUNT, balloons));
-        birthdayConfettiCount = Math.max(0, Math.min(PARTICLE_COUNT, confetti));
+        int b = Math.max(0, Math.min(PARTICLE_COUNT, balloons));
+        int c = Math.max(0, Math.min(PARTICLE_COUNT, confetti));
+        if (b != birthdayBalloonCount || c != birthdayConfettiCount) {
+            birthdayBalloonCount = b; birthdayConfettiCount = c;
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+        }
         postInvalidateOnAnimation();
     }
     void setTypeSizes(float pumpkins, float bats, float ghosts, float balloons, float confetti) {
@@ -619,7 +627,7 @@ final class SeasonalOverlayView extends View {
                 anyAlive = true;
 
                 vyDpPerSec[i] *= (1f - 0.48f * dt);
-                vyDpPerSec[i] += 42f * dt;
+                vyDpPerSec[i] += 42f * fallSpeedScale * dt;
                 vxDpPerSec[i] *= (1f - 0.48f * dt);
                 x[i] += (vxDpPerSec[i] * density * dt) / w;
                 y[i] += (vyDpPerSec[i] * density * dt) / h;
@@ -639,9 +647,9 @@ final class SeasonalOverlayView extends View {
             if (!anyAlive || fireworkTimerSec >= 2.8f) {
                 fireworkPhase = 3;
                 fireworkTimerSec = 0f;
-                nextFireworkDelaySec = (rng.nextFloat() < 0.32f)
+                nextFireworkDelaySec = ((rng.nextFloat() < 0.32f)
                     ? 0.18f + rng.nextFloat() * 0.38f
-                    : 0.75f + rng.nextFloat() * 2.0f;
+                    : 0.75f + rng.nextFloat() * 2.0f) * spawnIntervalScale;
             }
         } else {
             if (fireworkTimerSec >= nextFireworkDelaySec) {
