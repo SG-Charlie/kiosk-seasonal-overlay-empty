@@ -189,7 +189,7 @@ final class SeasonalOverlayView extends View {
         x[i] = rng.nextFloat();
         y[i] = initialScatter ? rng.nextFloat() : -0.06f;
         ageSec[i] = 0f;
-        lifeSec[i] = 8f;
+        lifeSec[i] = mode == SeasonMode.HALLOWEEN ? 12f + rng.nextFloat() * 6f : 8f;
         float baseFall = 20f + rng.nextFloat() * 28f;
         float baseDrift = 10f + rng.nextFloat() * 16f;
         if (mode == SeasonMode.LEAVES) {
@@ -209,7 +209,7 @@ final class SeasonalOverlayView extends View {
         vyDpPerSec[i] = baseFall;
         if (mode == SeasonMode.HALLOWEEN) {
             int slot = i % 10;
-            shapeVariant[i] = slot < 6 ? 0 : (slot < 8 ? 1 : 2);
+            shapeVariant[i] = slot < 4 ? 0 : (slot < 7 ? 1 : 2);
             particleSpawnDelaySec[i] = initialScatter ? rng.nextFloat() * (shapeVariant[i] == 0 ? 9f : 14f)
                 : (shapeVariant[i] == 0 ? 2.5f + rng.nextFloat() * 4f : (shapeVariant[i] == 1 ? 2f + rng.nextFloat() * 4f : 5f + rng.nextFloat() * 7f));
         }
@@ -331,7 +331,7 @@ final class SeasonalOverlayView extends View {
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
-                        if (landingPileEnabled && settleOnPile(i, w, h, 0.78f)) {
+                        if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
                             easterSettled[i] = true;
                             lifeSec[i] = ageSec[i] + 7f + rng.nextFloat() * 7f;
                             easterTiltDeg[i] = (rng.nextBoolean() ? 1f : -1f) * (72f + rng.nextFloat() * 18f);
@@ -393,7 +393,7 @@ final class SeasonalOverlayView extends View {
                             vyDpPerSec[i] += 24f * dt;
                             x[i] += ((vxDpPerSec[i] * 0.25f + sway * 3f) * density * dt) / w;
                             y[i] += (vyDpPerSec[i] * density * dt) / h;
-                            if (landingPileEnabled && settleOnPile(i, w, h, 0.28f)) {
+                            if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
                                 lifeSec[i] = ageSec[i] + 12f + rng.nextFloat() * 8f;
                             } else if (y[i] > 1.06f) resetParticle(i, false);
                         }
@@ -458,13 +458,18 @@ final class SeasonalOverlayView extends View {
         else postInvalidateDelayed(delay);
     }
 
-    private boolean settleOnGround(int index, int w, int h) {
+    private boolean settleOnBottomScatter(int index, int w, int h) {
         float radius = effectiveRadiusPx(index);
+        float rx = radius / Math.max(1f, w);
         float ry = radius / Math.max(1f, h);
         if (y[index] < 1f - ry * 1.05f) return false;
-        y[index] = 1f - ry;
+
+        // Decorative ground pile: deliberately avoid particle-to-particle support.
+        // A small per-particle offset gives a loose, irregular edge without towers.
+        x[index] = Math.max(rx, Math.min(1f - rx, x[index] + (rng.nextFloat() - 0.5f) * 0.045f));
+        y[index] = 1f - ry - rng.nextFloat() * Math.min(0.006f, ry * 0.35f);
         vyDpPerSec[index] = 0f;
-        vxDpPerSec[index] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f);
+        vxDpPerSec[index] = 0f;
         settled[index] = true;
         supportIndex[index] = -1;
         return true;
