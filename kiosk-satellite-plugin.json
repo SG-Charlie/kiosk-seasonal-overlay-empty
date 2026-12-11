@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -18,6 +18,25 @@
     "entities"
   ],
   "settings": [
+    {
+      "key": "seasonMode",
+      "title": "Active effect",
+      "type": "select",
+      "options": [
+        "Auto",
+        "Calendar",
+        "Birthday",
+        "Easter",
+        "Fireworks",
+        "Halloween",
+        "Leaves",
+        "Snow",
+        "Off"
+      ],
+      "default": "Auto",
+      "group": "Effect & dates",
+      "description": "Auto uses the date rules below. Calendar uses matching event titles from the selected Home Assistant calendar. Choose an effect to override either mode, or Off to disable the overlay."
+    },
     {
       "key": "balloonTopGatherEnabled",
       "title": "Gather balloons at top (Birthday)",
@@ -337,25 +356,6 @@
         "key": "seasonMode",
         "equals": "Birthday"
       }
-    },
-    {
-      "key": "seasonMode",
-      "title": "Active effect",
-      "type": "select",
-      "options": [
-        "Auto",
-        "Calendar",
-        "Birthday",
-        "Easter",
-        "Fireworks",
-        "Halloween",
-        "Leaves",
-        "Snow",
-        "Off"
-      ],
-      "default": "Auto",
-      "group": "Effect & dates",
-      "description": "Auto uses the date rules below. Calendar uses matching event titles from the selected Home Assistant calendar. Choose an effect to override either mode, or Off to disable the overlay."
     },
     {
       "key": "calendarEntity",
