@@ -58,7 +58,9 @@ final class SeasonalOverlayView extends View {
     private final int[] landPalette = new int[LANDING_COUNT];
 
     private final boolean[] settled = new boolean[PARTICLE_COUNT];
+    private final int[] supportIndex = new int[PARTICLE_COUNT];
     private final float[] settledBobPhase = new float[PARTICLE_COUNT];
+    private final float[] particleSpawnDelaySec = new float[PARTICLE_COUNT];
 
     private float density = 1f;
     private long lastDrawMs = 0L;
@@ -147,7 +149,9 @@ final class SeasonalOverlayView extends View {
     private void resetParticle(int i, boolean initialScatter) {
         easterSettled[i] = false;
         settled[i] = false;
+        supportIndex[i] = -2;
         settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
+        particleSpawnDelaySec[i] = 0f;
         easterRestSec[i] = 0f;
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
@@ -174,6 +178,7 @@ final class SeasonalOverlayView extends View {
         if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) {
             x[i] = rng.nextFloat();
             y[i] = initialScatter ? rng.nextFloat() : 1.12f;
+            particleSpawnDelaySec[i] = initialScatter ? rng.nextFloat() * 14f : 0.8f + rng.nextFloat() * 3.8f;
             ageSec[i] = 0f;
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : balloonPopAfterSec;
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
@@ -202,6 +207,12 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
+        if (mode == SeasonMode.HALLOWEEN) {
+            int slot = i % 10;
+            shapeVariant[i] = slot < 6 ? 0 : (slot < 8 ? 1 : 2);
+            particleSpawnDelaySec[i] = initialScatter ? rng.nextFloat() * (shapeVariant[i] == 0 ? 9f : 14f)
+                : (shapeVariant[i] == 0 ? 2.5f + rng.nextFloat() * 4f : (shapeVariant[i] == 1 ? 2f + rng.nextFloat() * 4f : 5f + rng.nextFloat() * 7f));
+        }
         if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 1) {
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (18f + rng.nextFloat() * 26f);
             vyDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f);
@@ -295,16 +306,26 @@ final class SeasonalOverlayView extends View {
             drawFireworks(canvas, w, h, dt, dimFactor);
         } else {
             for (int i = 0; i < activeParticleCount; i++) {
-                if (mode == SeasonMode.EASTER && easterSpawnDelaySec[i] > 0f) {
+                if (easterSpawnDelaySec[i] > 0f) {
                     easterSpawnDelaySec[i] -= dt;
                     continue;
                 }
+                if (particleSpawnDelaySec[i] > 0f) {
+                    particleSpawnDelaySec[i] -= dt;
+                    continue;
+                }
+                if (settled[i] && supportIndex[i] >= 0 && !settled[supportIndex[i]]) {
+                    settled[i] = false;
+                    easterSettled[i] = false;
+                    supportIndex[i] = -2;
+                    easterRestSec[i] = 0f;
+                    easterRollSec[i] = 0f;
+                    vyDpPerSec[i] = Math.max(vyDpPerSec[i], 10f);
+                    vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * 8f;
+                }
                 ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
-                    if (settled[i] && easterRestSec[i] > 0f) {
-                        easterRestSec[i] -= dt;
-                        if (easterRestSec[i] <= 0f) { resetParticle(i, false); continue; }
-                    }
+                    if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
                     if (!settled[i]) {
                         vyDpPerSec[i] += 185f * dt;
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
@@ -312,7 +333,7 @@ final class SeasonalOverlayView extends View {
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         if (landingPileEnabled && settleOnPile(i, w, h, 0.78f)) {
                             easterSettled[i] = true;
-                            easterRestSec[i] = 7f + rng.nextFloat() * 7f;
+                            lifeSec[i] = ageSec[i] + 7f + rng.nextFloat() * 7f;
                             easterTiltDeg[i] = (rng.nextBoolean() ? 1f : -1f) * (72f + rng.nextFloat() * 18f);
                             easterRollSec[i] = 0.65f + rng.nextFloat() * 0.7f;
                             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 14f);
@@ -353,7 +374,8 @@ final class SeasonalOverlayView extends View {
                 } else if (mode == SeasonMode.HALLOWEEN) {
                     float sway = (float) Math.sin(timeSec * 1.5f + phase[i]);
 
-                    if (ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
+                    if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
+                    if (ageSec[i] >= lifeSec[i] && !settled[i]) { resetParticle(i, false); continue; }
                     if (shapeVariant[i] == 1) {
                         // Bats fly freely in every direction, with gentle steering.
                         x[i] += ((vxDpPerSec[i] + (float)Math.sin(timeSec * 2.7f + phase[i]) * 12f) * density * dt) / w;
@@ -363,12 +385,20 @@ final class SeasonalOverlayView extends View {
                         x[i] += ((vxDpPerSec[i] + sway * 5f) * density * dt) / w;
                         y[i] += ((float)Math.sin(timeSec * 1.05f + phase[i]) * 7f * density * dt) / h;
                     } else {
-                        // Pumpkins fall under gravity with a slight side-to-side sway.
-                        vyDpPerSec[i] += 24f * dt;
-                        x[i] += ((vxDpPerSec[i] * 0.25f + sway * 3f) * density * dt) / w;
-                        y[i] += (vyDpPerSec[i] * density * dt) / h;
+                        // Pumpkins fall under gravity, then use the same support system as Easter eggs.
+                        if (settled[i]) {
+                            if (ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
+                            x[i] += (float)Math.sin(timeSec * 0.35f + phase[i]) * 0.000012f;
+                        } else {
+                            vyDpPerSec[i] += 24f * dt;
+                            x[i] += ((vxDpPerSec[i] * 0.25f + sway * 3f) * density * dt) / w;
+                            y[i] += (vyDpPerSec[i] * density * dt) / h;
+                            if (landingPileEnabled && settleOnPile(i, w, h, 0.28f)) {
+                                lifeSec[i] = ageSec[i] + 12f + rng.nextFloat() * 8f;
+                            } else if (y[i] > 1.06f) resetParticle(i, false);
+                        }
                     }
-                    if (shapeVariant[i] == 0 && y[i] > 1.06f) resetParticle(i, false);
+                    if (shapeVariant[i] == 0 && !landingPileEnabled && y[i] > 1.06f) resetParticle(i, false);
                     if (shapeVariant[i] != 0) {
                         if (x[i] < -0.12f) x[i] = 1.12f;
                         else if (x[i] > 1.12f) x[i] = -0.12f;
@@ -432,27 +462,37 @@ final class SeasonalOverlayView extends View {
         float radius = effectiveRadiusPx(index);
         float rx = radius / Math.max(1f, w);
         float ry = radius / Math.max(1f, h);
-        float bestY = 1f - ry * 0.75f;
+        float bestY = 1f - ry * 0.82f;
         float bestX = Math.max(rx, Math.min(1f - rx, x[index]));
+        int bestSupport = -1;
         boolean foundSupport = y[index] >= bestY;
+        float bestDistance = Float.MAX_VALUE;
+
+        // Prefer a nearby side support, not a directly-underneath support.
+        // This builds low, overlapping mounds instead of narrow vertical towers.
         for (int n = 0; n < activeParticleCount; n++) {
             if (n == index || !settled[n]) continue;
             float dx = (x[index] - x[n]) * w;
             float dy = (y[index] - y[n]) * h;
             float other = effectiveRadiusPx(n);
-            float minX = radius + other * 0.90f;
-            float minY = radius + other * 0.48f;
-            if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
-                float candidateY = y[n] - (radius + other * 0.62f) / h;
-                if (candidateY < y[index] && candidateY > 0.02f) {
+            float contact = radius + other;
+            if (Math.abs(dx) < contact * 1.55f && Math.abs(dy) < contact * 0.95f
+                    && Math.abs(dx) > contact * 0.30f) {
+                float candidateY = y[n] - contact * 0.48f / h;
+                float candidateX = x[n] + (dx >= 0f ? 1f : -1f) * contact * 0.72f / w;
+                float distance = Math.abs(dx) + Math.abs(dy) * 0.35f;
+                if (candidateY < y[index] && candidateY > 0.02f && distance < bestDistance) {
+                    bestDistance = distance;
                     bestY = candidateY;
-                    bestX = Math.max(rx, Math.min(1f - rx, x[n] + (dx >= 0f ? 1f : -1f) * minX / w * 0.42f));
+                    bestX = Math.max(rx, Math.min(1f - rx, candidateX));
+                    bestSupport = n;
                     foundSupport = true;
                 }
             }
         }
         if (!foundSupport) return false;
-        if (bestY < 1f - (mode == SeasonMode.EASTER ? 0.58f : pileLimit)) {
+        float maxPileHeight = mode == SeasonMode.EASTER ? 0.24f : pileLimit;
+        if (bestY < 1f - maxPileHeight) {
             resetParticle(index, false);
             return false;
         }
@@ -461,6 +501,7 @@ final class SeasonalOverlayView extends View {
         vyDpPerSec[index] = 0f;
         vxDpPerSec[index] = 0f;
         settled[index] = true;
+        supportIndex[index] = bestSupport;
         if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) lifeSec[index] = ageSec[index] + 8f + rng.nextFloat() * 12f;
         return true;
     }
