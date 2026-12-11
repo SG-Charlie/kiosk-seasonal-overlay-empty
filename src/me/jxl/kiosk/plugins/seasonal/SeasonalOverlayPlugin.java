@@ -32,6 +32,12 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile String configuredSeason = "Auto";
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
+    private volatile boolean advancedEnabled = false;
+    private volatile float advancedFallSpeed = 1f, advancedSpawnInterval = 1f, advancedLifetime = 1f;
+    private volatile int halloweenPumpkins = 56, halloweenBats = 42, halloweenGhosts = 42;
+    private volatile int birthdayBalloons = 35, birthdayConfetti = 105;
+    private volatile float halloweenPumpkinScale = 1f, halloweenBatScale = 1f, halloweenGhostScale = 1f;
+    private volatile float birthdayBalloonScale = 1f, birthdayConfettiScale = 1f;
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonPopAfterSec = 18f;
     private volatile float balloonSizeScale = 1.0f;
@@ -129,6 +135,20 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "newYear");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
+            advancedEnabled = Boolean.TRUE.equals(settings.get("advancedEnabled"));
+            advancedFallSpeed = readFloat(settings, "advancedFallSpeed", 1f, 0.25f, 3f);
+            advancedSpawnInterval = readFloat(settings, "advancedSpawnInterval", 1f, 0.25f, 3f);
+            advancedLifetime = readFloat(settings, "advancedLifetime", 1f, 0.25f, 3f);
+            halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
+            halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
+            halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
+            birthdayBalloons = readInt(settings, "birthdayBalloons", 35, 0, 400);
+            birthdayConfetti = readInt(settings, "birthdayConfetti", 105, 0, 400);
+            halloweenPumpkinScale = readFloat(settings, "halloweenPumpkinSize", 1f, 0.5f, 2f);
+            halloweenBatScale = readFloat(settings, "halloweenBatSize", 1f, 0.5f, 2f);
+            halloweenGhostScale = readFloat(settings, "halloweenGhostSize", 1f, 0.5f, 2f);
+            birthdayBalloonScale = readFloat(settings, "birthdayBalloonSize", 1f, 0.5f, 2f);
+            birthdayConfettiScale = readFloat(settings, "birthdayConfettiSize", 1f, 0.5f, 2f);
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
             Object balloonLife = settings.get("balloonPopAfterSec");
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
@@ -261,11 +281,20 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         Object landing = settings.get(prefix + "LandingEnabled");
         if (landing instanceof Boolean) landingByMode.put(mode, (Boolean) landing);
         Object count = settings.get(prefix + "ParticleCount");
-        if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(140, ((Number) count).intValue())));
+        if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(400, ((Number) count).intValue())));
         else if (count instanceof String) {
-            try { particleCounts.put(mode, Math.max(10, Math.min(140, Integer.parseInt((String) count)))); }
+            try { particleCounts.put(mode, Math.max(10, Math.min(400, Integer.parseInt((String) count)))); }
             catch (NumberFormatException ignored) {}
         }
+    }
+
+    private static int readInt(Map<String, Object> settings, String key, int fallback, int min, int max) {
+        Object value = settings.get(key);
+        return value instanceof Number ? Math.max(min, Math.min(max, ((Number) value).intValue())) : fallback;
+    }
+    private static float readFloat(Map<String, Object> settings, String key, float fallback, float min, float max) {
+        Object value = settings.get(key);
+        return value instanceof Number ? Math.max(min, Math.min(max, ((Number) value).floatValue())) : fallback;
     }
 
     private float parseSizeScale(Object val) {
@@ -390,6 +419,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         boolean pile = Boolean.TRUE.equals(landingByMode.get(mode));
         int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140;
         boolean topGather = balloonTopGatherEnabled;
+        int pumpkins = halloweenPumpkins, bats = halloweenBats, ghosts = halloweenGhosts;
+        int balloons = birthdayBalloons, confetti = birthdayConfetti;
+        float ps = halloweenPumpkinScale, bs = halloweenBatScale, gs = halloweenGhostScale;
+        float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
+        float fall = advancedEnabled ? advancedFallSpeed : 1f;
+        float spawn = advancedEnabled ? advancedSpawnInterval : 1f;
+        float life = advancedEnabled ? advancedLifetime : 1f;
         if (view != null) {
             view.post(() -> {
                 view.setSeasonMode(mode);
@@ -399,6 +435,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setParticleCount(count);
                 view.setBalloonTopGatherEnabled(topGather);
                 view.setBalloonPopAfterSec(balloonPopAfterSec);
+                view.setHalloweenMix(pumpkins, bats, ghosts);
+                view.setBirthdayMix(balloons, confetti);
+                view.setTypeSizes(ps, bs, gs, bals, cs);
+                view.setAdvancedMotion(fall, spawn, life);
             });
         }
     }
