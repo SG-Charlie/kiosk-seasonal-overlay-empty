@@ -73,7 +73,7 @@ final class SeasonalOverlayView extends View {
     private int birthdayBalloonCount = 35, birthdayConfettiCount = 105;
     private float pumpkinSizeScale = 1f, batSizeScale = 1f, ghostSizeScale = 1f;
     private float balloonTypeSizeScale = 1f, confettiSizeScale = 1f;
-    private float fallSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
+    private float fallSpeedScale = 1f, driftSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
     private boolean nightMode = false;
@@ -200,7 +200,7 @@ final class SeasonalOverlayView extends View {
         ageSec[i] = 0f;
         lifeSec[i] = (mode == SeasonMode.HALLOWEEN ? 12f + rng.nextFloat() * 6f : 8f) * lifetimeScale;
         float baseFall = (20f + rng.nextFloat() * 28f) * fallSpeedScale;
-        float baseDrift = 10f + rng.nextFloat() * 16f;
+        float baseDrift = (10f + rng.nextFloat() * 16f) * driftSpeedScale;
         if (mode == SeasonMode.LEAVES) {
             baseFall *= 0.75f;
             baseDrift *= 1.15f;
@@ -227,11 +227,11 @@ final class SeasonalOverlayView extends View {
                 : (shapeVariant[i] == 0 ? 2.5f + rng.nextFloat() * 4f : (shapeVariant[i] == 1 ? 2f + rng.nextFloat() * 4f : 5f + rng.nextFloat() * 7f))) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 1) {
-            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (18f + rng.nextFloat() * 26f);
+            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (18f + rng.nextFloat() * 26f) * driftSpeedScale;
             vyDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f) * fallSpeedScale;
         } else if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 2) {
             vyDpPerSec[i] = 0f;
-            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (7f + rng.nextFloat() * 10f) * fallSpeedScale;
+            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (7f + rng.nextFloat() * 10f) * driftSpeedScale;
         }
     }
 
@@ -301,15 +301,17 @@ final class SeasonalOverlayView extends View {
         balloonTypeSizeScale = balloons; confettiSizeScale = confetti;
         postInvalidateOnAnimation();
     }
-    void setAdvancedMotion(float fall, float spawn, float life) {
+    void setAdvancedMotion(float fall, float drift, float spawn, float life) {
         float nextFall = Math.max(0.25f, Math.min(3f, fall));
+        float nextDrift = Math.max(0.25f, Math.min(3f, drift));
         float nextSpawn = Math.max(0.25f, Math.min(3f, spawn));
         float nextLife = Math.max(0.25f, Math.min(3f, life));
         float fallRatio = nextFall / fallSpeedScale;
+        float driftRatio = nextDrift / driftSpeedScale;
         float spawnRatio = nextSpawn / spawnIntervalScale;
         float lifeRatio = nextLife / lifetimeScale;
         for (int i = 0; i < activeParticleCount; i++) {
-            vxDpPerSec[i] *= fallRatio;
+            vxDpPerSec[i] *= driftRatio;
             vyDpPerSec[i] *= fallRatio;
             particleSpawnDelaySec[i] *= spawnRatio;
             easterSpawnDelaySec[i] *= spawnRatio;
@@ -318,6 +320,7 @@ final class SeasonalOverlayView extends View {
             }
         }
         fallSpeedScale = nextFall;
+        driftSpeedScale = nextDrift;
         spawnIntervalScale = nextSpawn;
         lifetimeScale = nextLife;
         postInvalidateOnAnimation();
