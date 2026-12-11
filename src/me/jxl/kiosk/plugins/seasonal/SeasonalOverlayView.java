@@ -90,14 +90,17 @@ final class SeasonalOverlayView extends View {
     private boolean nightMode = false;
     private int nightTint = Color.WHITE;
 
-    private int fireworkPhase = 0;
-    private float fireworkTimerSec = 0f;
-    private float rocketX = 0.5f;
-    private float rocketY = 1.04f;
-    private float rocketTargetX = 0.5f;
-    private float rocketTargetY = 0.30f;
-    private int currentPaletteIdx = 0;
-    private float nextFireworkDelaySec = 1.65f;
+    private static final int FIREWORK_SLOT_COUNT = 2;
+    private static final int FIREWORK_SLOT_CAPACITY = PARTICLE_COUNT / FIREWORK_SLOT_COUNT;
+    private final int[] fireworkPhase = new int[] {0, 3};
+    private final float[] fireworkTimerSec = new float[FIREWORK_SLOT_COUNT];
+    private final float[] rocketX = new float[] {0.5f, 0.5f};
+    private final float[] rocketY = new float[] {1.04f, 1.04f};
+    private final float[] rocketTargetX = new float[] {0.5f, 0.5f};
+    private final float[] rocketTargetY = new float[] {0.30f, 0.30f};
+    private final int[] currentPaletteIdx = new int[FIREWORK_SLOT_COUNT];
+    private final float[] nextFireworkDelaySec = new float[] {1.65f, 1.35f};
+    private int fireworksQuality = 0;
     private final boolean[] easterSettled = new boolean[PARTICLE_COUNT];
     private final float[] easterRestSec = new float[PARTICLE_COUNT];
     private final float[] easterSpawnDelaySec = new float[PARTICLE_COUNT];
@@ -130,42 +133,39 @@ final class SeasonalOverlayView extends View {
 
     }
 
-    private void startNewFireworkCycle(boolean initialReady) {
-        currentPaletteIdx = (currentPaletteIdx + 1 + rng.nextInt(FIREWORK_PALETTES.length - 1)) % FIREWORK_PALETTES.length;
-        rocketTargetX = 0.08f + rng.nextFloat() * 0.84f;
-        rocketTargetY = 0.12f + rng.nextFloat() * 0.34f;
-        rocketX = rocketTargetX + (rng.nextFloat() - 0.5f) * 0.08f;
-        rocketY = 1.05f;
-        fireworkTimerSec = 0f;
-        fireworkPhase = initialReady ? 2 : 0;
-        if (fireworkPhase == 2) {
-            rocketX = rocketTargetX;
-            rocketY = rocketTargetY;
-            triggerBurstSparks();
+    private int fireworkSparkCount() {
+        return Math.max(5, Math.min(FIREWORK_SLOT_CAPACITY, BURST_SPARK_COUNT / FIREWORK_SLOT_COUNT));
+    }
+
+    private void startNewFireworkCycle(int slot, boolean initialReady) {
+        currentPaletteIdx[slot] = (currentPaletteIdx[slot] + 1 + rng.nextInt(FIREWORK_PALETTES.length - 1)) % FIREWORK_PALETTES.length;
+        rocketTargetX[slot] = slot == 0 ? 0.08f + rng.nextFloat() * 0.84f : 0.12f + rng.nextFloat() * 0.76f;
+        rocketTargetY[slot] = 0.12f + rng.nextFloat() * 0.34f;
+        rocketX[slot] = rocketTargetX[slot] + (rng.nextFloat() - 0.5f) * 0.08f;
+        rocketY[slot] = 1.05f;
+        fireworkTimerSec[slot] = 0f;
+        fireworkPhase[slot] = initialReady ? 2 : 0;
+        if (fireworkPhase[slot] == 2) {
+            rocketX[slot] = rocketTargetX[slot];
+            rocketY[slot] = rocketTargetY[slot];
+            triggerBurstSparks(slot);
         }
     }
 
-    private void triggerBurstSparks() {
-        for (int i = 0; i < PARTICLE_COUNT; i++) {
+    private void triggerBurstSparks(int slot) {
+        int start = slot * FIREWORK_SLOT_CAPACITY;
+        int end = start + FIREWORK_SLOT_CAPACITY;
+        int count = fireworkSparkCount();
+        for (int i = start; i < end; i++) {
             fragmentSpawned[i] = false;
-            if (i < BURST_SPARK_COUNT) {
+            fragmentAge[i] = 99f;
+            if (i < start + count) {
                 double angle = rng.nextDouble() * Math.PI * 2.0;
-                float speedRoll = rng.nextFloat();
-                float speed;
-                if (speedRoll < 0.18f) {
-                    // A few short, slow sparks close to the centre.
-                    speed = 35f + rng.nextFloat() * 55f;
-                } else if (speedRoll < 0.48f) {
-                    // A middle group gives the burst body and texture.
-                    speed = 95f + rng.nextFloat() * 85f;
-                } else {
-                    // The faster sparks create long, bright streaks around the edge.
-                    speed = 185f + rng.nextFloat() * 205f;
-                }
-                // The overlay's movement-speed control scales the complete burst radius.
+                float roll = rng.nextFloat();
+                float speed = roll < 0.18f ? 35f + rng.nextFloat() * 55f
+                    : (roll < 0.48f ? 95f + rng.nextFloat() * 85f : 185f + rng.nextFloat() * 205f);
                 speed *= fallSpeedScale;
-                x[i] = rocketX;
-                y[i] = rocketY;
+                x[i] = rocketX[slot]; y[i] = rocketY[slot];
                 vxDpPerSec[i] = (float) Math.cos(angle) * speed;
                 vyDpPerSec[i] = (float) Math.sin(angle) * speed - 20f * fallSpeedScale;
                 sparkDelaySec[i] = rng.nextFloat() * 0.12f;
@@ -270,7 +270,10 @@ final class SeasonalOverlayView extends View {
         if (this.mode != nextMode) {
             this.mode = nextMode;
             if (nextMode == SeasonMode.FIREWORKS) {
-                startNewFireworkCycle(false);
+                startNewFireworkCycle(0, false);
+                fireworkPhase[1] = 3;
+                fireworkTimerSec[1] = 0f;
+                nextFireworkDelaySec[1] = 0.8f + rng.nextFloat() * 1.8f;
             }
             for (int i = 0; i < PARTICLE_COUNT; i++) {
                 resetParticle(i, true);
@@ -305,6 +308,10 @@ final class SeasonalOverlayView extends View {
 
     void setSparkCount(int count) {
         BURST_SPARK_COUNT = Math.max(10, Math.min(PARTICLE_COUNT, count));
+        postInvalidateOnAnimation();
+    }
+    void setFireworksQuality(int quality) {
+        fireworksQuality = Math.max(0, Math.min(2, quality));
         postInvalidateOnAnimation();
     }
     void setHalloweenMix(int pumpkins, int bats, int ghosts) {
@@ -652,19 +659,27 @@ final class SeasonalOverlayView extends View {
     }
 
     private void drawFireworks(Canvas canvas, int w, int h, float dt, float dimFactor) {
-        fireworkTimerSec += dt;
-        int[] pal = FIREWORK_PALETTES[currentPaletteIdx % FIREWORK_PALETTES.length];
+        drawFireworkSlot(canvas, w, h, dt, dimFactor, 0);
+        drawFireworkSlot(canvas, w, h, dt, dimFactor, 1);
+    }
+
+    private void drawFireworkSlot(Canvas canvas, int w, int h, float dt, float dimFactor, int slot) {
+        int base = slot * FIREWORK_SLOT_CAPACITY;
+        int sparkCount = fireworkSparkCount();
+
+        fireworkTimerSec[slot] += dt;
+        int[] pal = FIREWORK_PALETTES[currentPaletteIdx[slot] % FIREWORK_PALETTES.length];
         int leadColor = pal[0];
 
-        if (fireworkPhase == 0) {
-            float progress = Math.min(1f, fireworkTimerSec / 0.55f);
-            rocketX = rocketX + (rocketTargetX - rocketX) * Math.min(1f, dt * 8f);
-            rocketY = 1.04f - (1.04f - rocketTargetY) * (1f - (1f - progress) * (1f - progress));
+        if (fireworkPhase[slot] == 0) {
+            float progress = Math.min(1f, fireworkTimerSec[slot] / 0.55f);
+            rocketX[slot] = rocketX[slot] + (rocketTargetX[slot] - rocketX[slot]) * Math.min(1f, dt * 8f);
+            rocketY[slot] = 1.04f - (1.04f - rocketTargetY[slot]) * (1f - (1f - progress) * (1f - progress));
 
             for (int t = 5; t >= 0; t--) {
                 float trailFrac = t * 0.032f;
-                float ty = Math.min(1.06f, rocketY + trailFrac);
-                float tx = rocketX + (float) Math.sin((progress - t * 0.08f) * 12f) * 0.008f;
+                float ty = Math.min(1.06f, rocketY[slot] + trailFrac);
+                float tx = rocketX[slot] + (float) Math.sin((progress - t * 0.08f) * 12f) * 0.008f;
                 int trailAlpha = Math.max(30, Math.min(255, Math.round((245f - t * 38f) * dimFactor)));
                 paint.setColor(Color.argb(trailAlpha, Color.red(leadColor), Color.green(leadColor), Color.blue(leadColor)));
                 float rad = Math.max(2.5f, (4.8f - t * 0.55f) * sizeScale * density);
@@ -672,23 +687,23 @@ final class SeasonalOverlayView extends View {
             }
 
             if (progress >= 1f) {
-                rocketX = rocketTargetX;
-                rocketY = rocketTargetY;
-                fireworkPhase = 1;
-                fireworkTimerSec = 0f;
+                rocketX[slot] = rocketTargetX[slot];
+                rocketY[slot] = rocketTargetY[slot];
+                fireworkPhase[slot] = 1;
+                fireworkTimerSec[slot] = 0f;
             }
-        } else if (fireworkPhase == 1) {
+        } else if (fireworkPhase[slot] == 1) {
             int pulseAlpha = Math.max(60, Math.min(255, Math.round(255f * dimFactor)));
             paint.setColor(Color.argb(pulseAlpha, 255, 255, 255));
-            canvas.drawCircle(rocketX * w, rocketY * h, 5.2f * sizeScale * density, paint);
-            if (fireworkTimerSec >= 0.14f) {
-                fireworkPhase = 2;
-                fireworkTimerSec = 0f;
-                triggerBurstSparks();
+            canvas.drawCircle(rocketX[slot] * w, rocketY[slot] * h, 5.2f * sizeScale * density, paint);
+            if (fireworkTimerSec[slot] >= 0.14f) {
+                fireworkPhase[slot] = 2;
+                fireworkTimerSec[slot] = 0f;
+                triggerBurstSparks(slot);
             }
-        } else if (fireworkPhase == 2) {
+        } else if (fireworkPhase[slot] == 2) {
             boolean anyAlive = false;
-            for (int i = 0; i < BURST_SPARK_COUNT; i++) {
+            for (int i = base; i < base + sparkCount; i++) {
                 ageSec[i] += dt;
                 if (ageSec[i] < sparkDelaySec[i]) {
                     anyAlive = true;
@@ -713,16 +728,25 @@ final class SeasonalOverlayView extends View {
                 paint.setColor(Color.argb(a, Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
 
                 float r = (2.8f + (i % 3) * 0.9f) * sizeScale * density;
-                // Layered coloured halo, bright body and hot white centre.
-                paint.setColor(Color.argb(Math.max(0, a / 5), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
-                canvas.drawCircle(x[i] * w, y[i] * h, r * 2.7f, paint);
-                paint.setColor(Color.argb(Math.max(0, a * 3 / 4), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
-                canvas.drawCircle(x[i] * w, y[i] * h, r * 1.25f, paint);
-                paint.setColor(Color.argb(a, 255, 255, 245));
-                canvas.drawCircle(x[i] * w, y[i] * h, Math.max(1f, r * 0.48f), paint);
+                if (fireworksQuality == 0) {
+                    paint.setColor(Color.argb(Math.max(0, a / 5), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                    canvas.drawCircle(x[i] * w, y[i] * h, r * 2.7f, paint);
+                    paint.setColor(Color.argb(Math.max(0, a * 3 / 4), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                    canvas.drawCircle(x[i] * w, y[i] * h, r * 1.25f, paint);
+                    paint.setColor(Color.argb(a, 255, 255, 245));
+                    canvas.drawCircle(x[i] * w, y[i] * h, Math.max(1f, r * 0.48f), paint);
+                } else if (fireworksQuality == 1) {
+                    paint.setColor(Color.argb(a, Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                    canvas.drawCircle(x[i] * w, y[i] * h, r, paint);
+                    paint.setColor(Color.argb(a / 2, 255, 255, 245));
+                    canvas.drawCircle(x[i] * w, y[i] * h, Math.max(0.8f, r * 0.38f), paint);
+                } else {
+                    paint.setColor(Color.argb(a, Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                    canvas.drawCircle(x[i] * w, y[i] * h, Math.max(0.8f, r * 0.78f), paint);
+                }
 
                 // Most main sparks shed one short-lived glitter fragment.
-                if (!fragmentSpawned[i] && activeAge >= lifeSec[i] * (0.38f + (i % 5) * 0.07f) && (i % 4 != 0)) {
+                if (fireworksQuality == 0 && !fragmentSpawned[i] && activeAge >= lifeSec[i] * (0.38f + (i % 5) * 0.07f) && (i % 4 != 0)) {
                     fragmentSpawned[i] = true;
                     double fragmentAngle = rng.nextDouble() * Math.PI * 2.0;
                     float fragmentSpeed = 28f + rng.nextFloat() * 82f;
@@ -737,7 +761,7 @@ final class SeasonalOverlayView extends View {
             }
 
             // Secondary glitter is slower and fades quickly.
-            for (int i = 0; i < BURST_SPARK_COUNT; i++) {
+            if (fireworksQuality == 0) for (int i = base; i < base + sparkCount; i++) {
                 if (!fragmentSpawned[i] || fragmentAge[i] >= fragmentLife[i]) continue;
                 fragmentAge[i] += dt;
                 fragmentVx[i] *= (1f - 0.72f * dt);
@@ -755,19 +779,24 @@ final class SeasonalOverlayView extends View {
                 canvas.drawCircle(fragmentX[i] * w, fragmentY[i] * h, fragmentRadius, paint);
             }
 
-            if (!anyAlive || fireworkTimerSec >= 2.8f) {
-                fireworkPhase = 3;
-                fireworkTimerSec = 0f;
-                nextFireworkDelaySec = ((rng.nextFloat() < 0.32f)
+            if (!anyAlive || fireworkTimerSec[slot] >= 2.8f) {
+                fireworkPhase[slot] = 3;
+                fireworkTimerSec[slot] = 0f;
+                nextFireworkDelaySec[slot] = ((rng.nextFloat() < 0.32f)
                     ? 0.18f + rng.nextFloat() * 0.38f
                     : 0.75f + rng.nextFloat() * 2.0f) * spawnIntervalScale;
             }
         } else {
-            if (fireworkTimerSec >= nextFireworkDelaySec) {
-                startNewFireworkCycle(false);
+            if (fireworkTimerSec[slot] >= nextFireworkDelaySec[slot]) {
+                if (slot == 0 || rng.nextFloat() < 0.34f) {
+                    startNewFireworkCycle(slot, false);
+                } else {
+                    fireworkTimerSec[slot] = 0f;
+                    nextFireworkDelaySec[slot] = 0.55f + rng.nextFloat() * 1.75f;
+                }
             }
         }
-    }
+        }
 
     private void drawLandingStrip(Canvas canvas, int w, int h, float dimFactor) {
         int stripAlpha = Math.max(25, Math.min(210, Math.round(135 * dimFactor)));
