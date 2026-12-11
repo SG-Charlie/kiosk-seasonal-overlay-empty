@@ -292,8 +292,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
 
     private void loadMotionSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
         String cap = Character.toUpperCase(prefix.charAt(0)) + prefix.substring(1);
-        fallSpeeds.put(mode, readFloat(settings, "advanced" + cap + "FallSpeed", fallSpeeds.get(mode), 0.1f, 4f));
-        driftSpeeds.put(mode, readFloat(settings, "advanced" + cap + "DriftSpeed", driftSpeeds.get(mode), 0.1f, 4f));
+        String fallKey = (mode == SeasonalOverlayView.SeasonMode.SNOW || mode == SeasonalOverlayView.SeasonMode.LEAVES) ? "advanced" + cap + "FallSpeed" : "advancedFallSpeed";
+        String driftKey = (mode == SeasonalOverlayView.SeasonMode.SNOW || mode == SeasonalOverlayView.SeasonMode.LEAVES) ? "advanced" + cap + "DriftSpeed" : "advancedDriftSpeed";
+        fallSpeeds.put(mode, readFloat(settings, fallKey, fallSpeeds.get(mode), 0.1f, 4f));
+        driftSpeeds.put(mode, readFloat(settings, driftKey, driftSpeeds.get(mode), 0.1f, 4f));
         particleLifetimes.put(mode, readFloat(settings, prefix + "ParticleLifetime", particleLifetimes.get(mode), 0.05f, 3f));
     }
 
