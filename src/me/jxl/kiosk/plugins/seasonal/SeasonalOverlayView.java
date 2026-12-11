@@ -302,9 +302,24 @@ final class SeasonalOverlayView extends View {
         postInvalidateOnAnimation();
     }
     void setAdvancedMotion(float fall, float spawn, float life) {
-        fallSpeedScale = Math.max(0.25f, Math.min(3f, fall));
-        spawnIntervalScale = Math.max(0.25f, Math.min(3f, spawn));
-        lifetimeScale = Math.max(0.25f, Math.min(3f, life));
+        float nextFall = Math.max(0.25f, Math.min(3f, fall));
+        float nextSpawn = Math.max(0.25f, Math.min(3f, spawn));
+        float nextLife = Math.max(0.25f, Math.min(3f, life));
+        float fallRatio = nextFall / fallSpeedScale;
+        float spawnRatio = nextSpawn / spawnIntervalScale;
+        float lifeRatio = nextLife / lifetimeScale;
+        for (int i = 0; i < activeParticleCount; i++) {
+            vxDpPerSec[i] *= fallRatio;
+            vyDpPerSec[i] *= fallRatio;
+            particleSpawnDelaySec[i] *= spawnRatio;
+            easterSpawnDelaySec[i] *= spawnRatio;
+            if (lifeSec[i] > ageSec[i] && lifeSec[i] < Float.MAX_VALUE) {
+                lifeSec[i] = ageSec[i] + (lifeSec[i] - ageSec[i]) * lifeRatio;
+            }
+        }
+        fallSpeedScale = nextFall;
+        spawnIntervalScale = nextSpawn;
+        lifetimeScale = nextLife;
         postInvalidateOnAnimation();
     }
     void setLandingPileEnabled(boolean enabled) {
