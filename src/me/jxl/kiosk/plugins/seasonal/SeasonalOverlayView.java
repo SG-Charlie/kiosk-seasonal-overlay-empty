@@ -74,6 +74,7 @@ final class SeasonalOverlayView extends View {
     private float pumpkinSizeScale = 1f, batSizeScale = 1f, ghostSizeScale = 1f;
     private float balloonTypeSizeScale = 1f, confettiSizeScale = 1f;
     private float fallSpeedScale = 1f, driftSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
+    private float pileAttraction = 1f;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
     private boolean nightMode = false;
@@ -325,6 +326,11 @@ final class SeasonalOverlayView extends View {
         lifetimeScale = nextLife;
         postInvalidateOnAnimation();
     }
+    void setPileAttraction(float attraction) {
+        pileAttraction = Math.max(0.05f, Math.min(1f, attraction));
+        postInvalidateOnAnimation();
+    }
+
     void setLandingPileEnabled(boolean enabled) {
         if (this.landingPileEnabled != enabled) {
             this.landingPileEnabled = enabled;
@@ -571,7 +577,9 @@ final class SeasonalOverlayView extends View {
             float dy = (y[index] - y[n]) * h;
             float other = effectiveRadiusPx(n);
             float contact = radius + other;
-            if (Math.abs(dx) < contact * 1.55f && Math.abs(dy) < contact * 0.95f
+            float horizontalReach = 1.0f + 0.55f * pileAttraction;
+            float verticalReach = 0.50f + 0.45f * pileAttraction;
+            if (Math.abs(dx) < contact * horizontalReach && Math.abs(dy) < contact * verticalReach
                     && Math.abs(dx) > contact * 0.30f) {
                 float candidateY = y[n] - contact * 0.48f / h;
                 float candidateX = x[n] + (dx >= 0f ? 1f : -1f) * contact * 0.72f / w;
