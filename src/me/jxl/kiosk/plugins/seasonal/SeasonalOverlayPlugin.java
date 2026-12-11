@@ -33,7 +33,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile boolean advancedEnabled = false;
-    private volatile float advancedFallSpeed = 1f, advancedDriftSpeed = 1f, advancedSpawnInterval = 1f, advancedLifetime = 1f;
+    private volatile float advancedSpawnInterval = 1f;
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Float> fallSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Float> driftSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Float> particleLifetimes = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile float snowPileAttraction = 1f, leavesPileAttraction = 1f;
     private volatile int halloweenPumpkins = 56, halloweenBats = 42, halloweenGhosts = 42;
     private volatile int birthdayBalloons = 35, birthdayConfetti = 105;
@@ -58,7 +61,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         for (SeasonalOverlayView.SeasonMode m : SeasonalOverlayView.SeasonMode.values()) {
             sizeScales.put(m, 1.0f);
             landingByMode.put(m, Boolean.FALSE);
-            particleCounts.put(m, 140);
+            particleCounts.put(m, (m == SeasonalOverlayView.SeasonMode.SNOW || m == SeasonalOverlayView.SeasonMode.LEAVES) ? 200 : 140);
+            fallSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 2f : 1f);
+            driftSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.7f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 1.75f : 1f));
+            particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.25f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
         }
     }
 
@@ -137,10 +143,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             advancedEnabled = Boolean.TRUE.equals(settings.get("advancedEnabled"));
-            advancedFallSpeed = readFloat(settings, "advancedFallSpeed", 1f, 0.25f, 3f);
-            advancedDriftSpeed = readFloat(settings, "advancedDriftSpeed", 1f, 0.25f, 3f);
-            advancedSpawnInterval = readFloat(settings, "advancedSpawnInterval", 1f, 0.25f, 3f);
-            advancedLifetime = readFloat(settings, "advancedLifetime", 1f, 0.25f, 3f);
+            advancedSpawnInterval = readFloat(settings, "advancedSpawnInterval", 1f, 0.25f, 2f);
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.SNOW, "snow");
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.LEAVES, "leaves");
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "fireworks");
+            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             snowPileAttraction = readFloat(settings, "snowPileAttraction", 1f, 0.05f, 1f);
             leavesPileAttraction = readFloat(settings, "leavesPileAttraction", 1f, 0.05f, 1f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
@@ -279,6 +288,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
 
     private static Map<?, ?> asMap(Object value) {
         return value instanceof Map ? (Map<?, ?>) value : Collections.emptyMap();
+    }
+
+    private void loadMotionSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
+        String cap = Character.toUpperCase(prefix.charAt(0)) + prefix.substring(1);
+        fallSpeeds.put(mode, readFloat(settings, "advanced" + cap + "FallSpeed", fallSpeeds.get(mode), 0.1f, 4f));
+        driftSpeeds.put(mode, readFloat(settings, "advanced" + cap + "DriftSpeed", driftSpeeds.get(mode), 0.1f, 4f));
+        particleLifetimes.put(mode, readFloat(settings, prefix + "ParticleLifetime", particleLifetimes.get(mode), 0.05f, 3f));
     }
 
     private void loadModeSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
@@ -431,14 +447,17 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         boolean pile = Boolean.TRUE.equals(landingByMode.get(mode));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
-        int pumpkins = halloweenPumpkins, bats = halloweenBats, ghosts = halloweenGhosts;
-        int balloons = birthdayBalloons, confetti = birthdayConfetti;
+        int pumpkins = Math.min(400, halloweenPumpkins);
+        int bats = Math.min(halloweenBats, 400 - pumpkins);
+        int ghosts = Math.min(halloweenGhosts, 400 - pumpkins - bats);
+        int balloons = Math.min(400, birthdayBalloons);
+        int confetti = Math.min(birthdayConfetti, 400 - balloons);
         float ps = halloweenPumpkinScale, bs = halloweenBatScale, gs = halloweenGhostScale;
         float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
-        float fall = advancedEnabled ? advancedFallSpeed : 1f;
-        float drift = advancedEnabled ? advancedDriftSpeed : 1f;
+        float fall = advancedEnabled ? fallSpeeds.getOrDefault(mode, 1f) : 1f;
+        float drift = advancedEnabled ? driftSpeeds.getOrDefault(mode, 1f) : 1f;
         float spawn = advancedEnabled ? advancedSpawnInterval : 1f;
-        float life = advancedEnabled ? advancedLifetime : 1f;
+        float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = mode == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction;
         if (view != null) {
             view.post(() -> {
@@ -543,7 +562,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                    view.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedDriftSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
+                    view.setAdvancedMotion(advancedEnabled ? fallSpeeds.getOrDefault(activeSeason, 1f) : 1f, advancedEnabled ? driftSpeeds.getOrDefault(activeSeason, 1f) : 1f, advancedEnabled ? advancedSpawnInterval : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
