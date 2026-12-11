@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -439,7 +439,7 @@
         }
       ],
       "group": "Effect & dates",
-      "description": "Rules are checked from top to bottom; the first matching rule wins. Dates use MM-DD and repeat every year. Easter and optional Christmas periods are available only on their relevant overlay rows.",
+      "description": "Rules are checked from top to bottom; the first matching rule wins. Dates use MM-DD and repeat every year. Date fields remain available for all rows; Easter and optional Christmas periods are available only on their relevant overlay rows.",
       "row": {
         "title": "overlay",
         "subtitle": [
@@ -547,22 +547,14 @@
           "type": "string",
           "title": "Start date (MM-DD)",
           "default": "",
-          "required": false,
-          "visibleWhen": {
-            "key": "ruleType",
-            "equals": "Date range"
-          }
+          "required": false
         },
         {
           "key": "endDate",
           "type": "string",
           "title": "End date (MM-DD)",
           "default": "",
-          "required": false,
-          "visibleWhen": {
-            "key": "ruleType",
-            "equals": "Date range"
-          }
+          "required": false
         }
       ],
       "maxItems": 32
