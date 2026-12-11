@@ -167,7 +167,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
             Object balloonLife = settings.get("balloonPopAfterSec");
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
-            Object quality = settings.get("newYearQuality");
+            Object quality = settings.get("newYearQualityPreset");
             if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
             balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
