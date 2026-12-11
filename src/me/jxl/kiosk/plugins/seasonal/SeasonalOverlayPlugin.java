@@ -33,6 +33,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile boolean balloonTopGatherEnabled = false;
+    private volatile float balloonPopAfterSec = 18f;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -129,6 +130,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
+            Object balloonLife = settings.get("balloonPopAfterSec");
+            balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
             balloonSizeScale = parseSizeScale(settings.get("balloonSize"));
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
@@ -383,6 +386,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setLandingPileEnabled(pile);
                 view.setParticleCount(count);
                 view.setBalloonTopGatherEnabled(topGather);
+                view.setBalloonPopAfterSec(balloonPopAfterSec);
             });
         }
     }
@@ -465,6 +469,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
+                    view.setBalloonPopAfterSec(balloonPopAfterSec);
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
@@ -480,6 +485,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
+                        sv.setBalloonPopAfterSec(balloonPopAfterSec);
                         sv.setNightAppearance(nightMode, nightTint);
                     }
                 }
