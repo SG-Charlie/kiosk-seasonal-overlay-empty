@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.view.View;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.MonthDay;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
@@ -32,8 +33,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile String configuredSeason = "Auto";
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
-    private volatile boolean advancedEnabled = false;
-    private volatile float advancedSpawnInterval = 1f;
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> advancedEnabledByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
+    private final EnumMap<SeasonalOverlayView.SeasonMode, Float> spawnIntervals = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> fallSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> driftSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> particleLifetimes = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
@@ -65,6 +66,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             fallSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 2f : 1f);
             driftSpeeds.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.7f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 1.75f : 1f));
             particleLifetimes.put(m, m == SeasonalOverlayView.SeasonMode.SNOW ? 0.25f : (m == SeasonalOverlayView.SeasonMode.LEAVES ? 0.5f : 1f));
+            advancedEnabledByMode.put(m, Boolean.FALSE);
+            spawnIntervals.put(m, 1f);
         }
     }
 
@@ -142,8 +145,6 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "newYear");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
-            advancedEnabled = Boolean.TRUE.equals(settings.get("advancedEnabled"));
-            advancedSpawnInterval = readFloat(settings, "advancedSpawnInterval", 1f, 0.25f, 2f);
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.SNOW, "snow");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.LEAVES, "leaves");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
@@ -291,11 +292,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     }
 
     private void loadMotionSettings(Map<String, Object> settings, SeasonalOverlayView.SeasonMode mode, String prefix) {
-        String cap = Character.toUpperCase(prefix.charAt(0)) + prefix.substring(1);
-        String fallKey = (mode == SeasonalOverlayView.SeasonMode.SNOW || mode == SeasonalOverlayView.SeasonMode.LEAVES) ? "advanced" + cap + "FallSpeed" : "advancedFallSpeed";
-        String driftKey = (mode == SeasonalOverlayView.SeasonMode.SNOW || mode == SeasonalOverlayView.SeasonMode.LEAVES) ? "advanced" + cap + "DriftSpeed" : "advancedDriftSpeed";
-        fallSpeeds.put(mode, readFloat(settings, fallKey, fallSpeeds.get(mode), 0.1f, 4f));
-        driftSpeeds.put(mode, readFloat(settings, driftKey, driftSpeeds.get(mode), 0.1f, 4f));
+        Object raw = settings.get(prefix + "AdvancedControls");
+        Map<?, ?> controls = Collections.emptyMap();
+        if (raw instanceof List && !((List<?>) raw).isEmpty()) controls = asMap(((List<?>) raw).get(0));
+        advancedEnabledByMode.put(mode, Boolean.TRUE.equals(controls.get("enabled")));
+        fallSpeeds.put(mode, readFloatValue(controls.get("fallSpeed"), fallSpeeds.get(mode), 0.1f, 4f));
+        driftSpeeds.put(mode, readFloatValue(controls.get("driftSpeed"), driftSpeeds.get(mode), 0.1f, 4f));
+        spawnIntervals.put(mode, readFloatValue(controls.get("spawnInterval"), 1f, 0.25f, 3f));
         particleLifetimes.put(mode, readFloat(settings, prefix + "ParticleLifetime", particleLifetimes.get(mode), 0.05f, 3f));
     }
 
@@ -315,7 +318,9 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         return value instanceof Number ? Math.max(min, Math.min(max, ((Number) value).intValue())) : fallback;
     }
     private static float readFloat(Map<String, Object> settings, String key, float fallback, float min, float max) {
-        Object value = settings.get(key);
+        return readFloatValue(settings.get(key), fallback, min, max);
+    }
+    private static float readFloatValue(Object value, float fallback, float min, float max) {
         return value instanceof Number ? Math.max(min, Math.min(max, ((Number) value).floatValue())) : fallback;
     }
 
@@ -361,44 +366,62 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     }
 
     static SeasonalOverlayView.SeasonMode resolveAutoSeason(LocalDate date, List<?> rules) {
+        return resolveAutoSeason(date, LocalTime.now(), rules);
+    }
+
+    static SeasonalOverlayView.SeasonMode resolveAutoSeason(LocalDate date, LocalTime time, List<?> rules) {
         if (date == null || rules == null) return SeasonalOverlayView.SeasonMode.NONE;
+        LocalTime now = time == null ? LocalTime.MIDNIGHT : time;
         for (Object item : rules) {
             Map<?, ?> rule = asMap(item);
             String overlay = String.valueOf(rule.get("overlay"));
             SeasonalOverlayView.SeasonMode candidate = modeFromName(overlay);
             if (candidate == SeasonalOverlayView.SeasonMode.NONE) continue;
-            String type = String.valueOf(rule.get("ruleType"));
             boolean matches = false;
-            String periodType = "Easter".equalsIgnoreCase(overlay)
-                ? String.valueOf(rule.get("easterRuleType"))
-                : ("Snow".equalsIgnoreCase(overlay) ? String.valueOf(rule.get("snowRuleType")) : "");
-            // Keep existing saved rules working when upgrading from versions using ruleType.
-            if ("null".equalsIgnoreCase(periodType) || periodType.isEmpty()) {
-                periodType = String.valueOf(rule.get("ruleType"));
-            }
-            if ("Easter period".equalsIgnoreCase(periodType)) {
+            String periodType = ("Easter".equalsIgnoreCase(overlay) || "Snow".equalsIgnoreCase(overlay))
+                ? String.valueOf(rule.get("specialRuleType")) : "Date range";
+            if ("Easter period".equalsIgnoreCase(periodType) && "Easter".equalsIgnoreCase(overlay)) {
                 LocalDate easter = westernEaster(date.getYear());
                 int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 7)));
                 int after = Math.max(0, Math.min(60, number(rule.get("daysAfter"), 1)));
                 matches = !date.isBefore(easter.minusDays(before)) && !date.isAfter(easter.plusDays(after));
-            } else if ("Christmas period".equalsIgnoreCase(periodType)) {
+            } else if ("Christmas period".equalsIgnoreCase(periodType) && "Snow".equalsIgnoreCase(overlay)) {
                 LocalDate christmas = LocalDate.of(date.getYear(), 12, 25);
-                int before = Math.max(0, Math.min(60, number(rule.get("christmasDaysBefore"), 0)));
-                int after = Math.max(0, Math.min(60, number(rule.get("christmasDaysAfter"), 0)));
+                int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 0)));
+                int after = Math.max(0, Math.min(60, number(rule.get("daysAfter"), 0)));
                 matches = !date.isBefore(christmas.minusDays(before)) && !date.isAfter(christmas.plusDays(after));
             } else {
-                MonthDay from = parseMonthDay(rule.get("startDate"));
-                MonthDay to = parseMonthDay(rule.get("endDate"));
+                boolean special = "Easter".equalsIgnoreCase(overlay) || "Snow".equalsIgnoreCase(overlay);
+                MonthDay from = parseMonthDay(rule.get(special ? "specialStartDate" : "startDate"));
+                MonthDay to = parseMonthDay(rule.get(special ? "specialEndDate" : "endDate"));
                 if (from != null && to != null) {
                     MonthDay today = MonthDay.from(date);
-                    matches = from.compareTo(to) <= 0
+                    boolean inDateRange = from.compareTo(to) <= 0
                         ? today.compareTo(from) >= 0 && today.compareTo(to) <= 0
                         : today.compareTo(from) >= 0 || today.compareTo(to) <= 0;
+                    if (inDateRange) {
+                        String startKey = special ? "specialStartTime" : "startTime";
+                        String stopKey = special ? "specialEndTime" : "endTime";
+                        LocalTime startTime = parseTime(rule.get(startKey), LocalTime.MIDNIGHT);
+                        LocalTime stopTime = parseTime(rule.get(stopKey), LocalTime.of(23, 59, 59));
+                        if (from.equals(to) && startTime.isAfter(stopTime)) {
+                            matches = !now.isBefore(startTime) || !now.isAfter(stopTime);
+                        } else {
+                            matches = (!today.equals(from) || !now.isBefore(startTime))
+                                && (!today.equals(to) || !now.isAfter(stopTime));
+                        }
+                    }
                 }
             }
             if (matches) return candidate;
         }
         return SeasonalOverlayView.SeasonMode.NONE;
+    }
+
+    private static LocalTime parseTime(Object value, LocalTime fallback) {
+        if (value == null) return fallback;
+        try { return LocalTime.parse(String.valueOf(value).trim()); }
+        catch (RuntimeException ignored) { return fallback; }
     }
 
     private static int number(Object value, int fallback) {
@@ -458,7 +481,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
         float fall = fallSpeeds.getOrDefault(mode, 1f);
         float drift = driftSpeeds.getOrDefault(mode, 1f);
-        float spawn = advancedEnabled ? advancedSpawnInterval : 1f;
+        float spawn = Boolean.TRUE.equals(advancedEnabledByMode.get(mode)) ? spawnIntervals.getOrDefault(mode, 1f) : 1f;
         float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = mode == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction;
         if (view != null) {
@@ -564,7 +587,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                    view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), advancedEnabled ? advancedSpawnInterval : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
+                    view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason)) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
