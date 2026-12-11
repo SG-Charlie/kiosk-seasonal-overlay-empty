@@ -775,21 +775,6 @@
       "description": "Per-overlay multiplier."
     },
     {
-      "key": "advancedSpawnInterval",
-      "title": "Spawn interval",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
       "key": "calendarEntity",
       "title": "Home Assistant calendar",
       "type": "entity",
