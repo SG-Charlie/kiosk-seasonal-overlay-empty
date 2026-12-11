@@ -580,6 +580,36 @@
       "description": "Reveal detailed movement and timing controls for the selected overlay."
     },
     {
+      "key": "advancedFallSpeed",
+      "title": "Fall / movement speed",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.05,
+      "group": "Advanced motion",
+      "visibleWhen": {
+        "key": "advancedEnabled",
+        "equals": true
+      },
+      "description": "Shared movement multiplier for other overlays."
+    },
+    {
+      "key": "advancedDriftSpeed",
+      "title": "Horizontal drift",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.05,
+      "group": "Advanced motion",
+      "visibleWhen": {
+        "key": "advancedEnabled",
+        "equals": true
+      },
+      "description": "Shared movement multiplier for other overlays."
+    },
+    {
       "key": "advancedSpawnInterval",
       "title": "Spawn interval",
       "type": "number",
@@ -644,126 +674,6 @@
       "title": "Leaves horizontal drift",
       "type": "number",
       "default": 1.75,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedHalloweenFallSpeed",
-      "title": "Halloween fall speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedHalloweenDriftSpeed",
-      "title": "Halloween horizontal drift",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedEasterFallSpeed",
-      "title": "Easter fall speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedEasterDriftSpeed",
-      "title": "Easter horizontal drift",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedFireworksFallSpeed",
-      "title": "Fireworks fall speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedFireworksDriftSpeed",
-      "title": "Fireworks horizontal drift",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedBirthdayFallSpeed",
-      "title": "Birthday fall speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedBirthdayDriftSpeed",
-      "title": "Birthday horizontal drift",
-      "type": "number",
-      "default": 1,
       "min": 0.5,
       "max": 3,
       "step": 0.1,
