@@ -150,8 +150,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "fireworks");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
-            snowPileAttraction = readFloat(settings, "snowPileAttraction", 1f, 0.05f, 1f);
-            leavesPileAttraction = readFloat(settings, "leavesPileAttraction", 1f, 0.05f, 1f);
+            snowPileAttraction = readFloat(settings, "snowPileAttraction", 0.05f, 0.01f, 0.09f);
+            leavesPileAttraction = readFloat(settings, "leavesPileAttraction", 0.05f, 0.01f, 0.09f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
             halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
