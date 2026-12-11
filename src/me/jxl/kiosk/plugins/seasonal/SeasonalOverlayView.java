@@ -95,6 +95,7 @@ final class SeasonalOverlayView extends View {
     private final float[] easterRollSec = new float[PARTICLE_COUNT];
     private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
     private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
+    private final float[] easterRollDirection = new float[PARTICLE_COUNT];
     SeasonalOverlayView(Context context) {
         super(context);
         density = Math.max(1f, context.getResources().getDisplayMetrics().density);
@@ -137,8 +138,9 @@ final class SeasonalOverlayView extends View {
     private void triggerBurstSparks() {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             if (i < BURST_SPARK_COUNT) {
-                double angle = (Math.PI * 2.0 * i) / BURST_SPARK_COUNT + (rng.nextDouble() - 0.5) * 0.035;
-                float speed = (95f + rng.nextFloat() * 145f) * fallSpeedScale;
+                double angle = rng.nextDouble() * Math.PI * 2.0;
+                float speedRoll = (float) Math.pow(rng.nextFloat(), 1.65);
+                float speed = (28f + speedRoll * 330f) * fallSpeedScale;
                 x[i] = rocketX;
                 y[i] = rocketY;
                 vxDpPerSec[i] = (float) Math.cos(angle) * speed;
@@ -166,6 +168,7 @@ final class SeasonalOverlayView extends View {
         easterRollSec[i] = 0f;
         easterAngularVelocity[i] = 0f;
         easterTargetTilt[i] = 90f;
+        easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
             lifeSec[i] = 1f;
@@ -315,7 +318,7 @@ final class SeasonalOverlayView extends View {
         float spawnRatio = nextSpawn / spawnIntervalScale;
         float lifeRatio = nextLife / lifetimeScale;
         for (int i = 0; i < activeParticleCount; i++) {
-            vxDpPerSec[i] *= driftRatio;
+            vxDpPerSec[i] *= (mode == SeasonMode.FIREWORKS ? fallRatio : driftRatio);
             vyDpPerSec[i] *= fallRatio;
             particleSpawnDelaySec[i] *= spawnRatio;
             easterSpawnDelaySec[i] *= spawnRatio;
@@ -409,10 +412,13 @@ final class SeasonalOverlayView extends View {
                             easterSettled[i] = true;
                             lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
                             easterTiltDeg[i] = 0f;
-                            easterTargetTilt[i] = 90f + (rng.nextFloat() - 0.5f) * 20f;
+                            easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
+                            easterTargetTilt[i] = easterRollDirection[i] * (90f + rng.nextFloat() * 10f);
                             easterAngularVelocity[i] = 0f;
                             easterRollSec[i] = 1f;
                             vxDpPerSec[i] = 0f;
+                            float eggRadius = effectiveRadiusPx(i);
+                            y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
                         }
@@ -422,12 +428,26 @@ final class SeasonalOverlayView extends View {
                         float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * 48f
                             - easterAngularVelocity[i] * 11f;
                         easterAngularVelocity[i] += angularAcceleration * dt;
+                        float previousTilt = easterTiltDeg[i];
                         easterTiltDeg[i] += easterAngularVelocity[i] * dt;
+                        float deltaRadians = (float) Math.toRadians(easterTiltDeg[i] - previousTilt);
+                        float eggRadius = effectiveRadiusPx(i);
+                        x[i] += easterRollDirection[i] * eggRadius * deltaRadians / Math.max(1f, w);
+                        float angleRadians = (float) Math.toRadians(easterTiltDeg[i]);
+                        float supportRadius = (float) Math.sqrt(
+                            Math.pow(1.15f * eggRadius * Math.sin(angleRadians), 2)
+                            + Math.pow(0.85f * eggRadius * Math.cos(angleRadians), 2));
+                        y[i] = 1f - supportRadius / Math.max(1f, h);
                         if (Math.abs(easterTargetTilt[i] - easterTiltDeg[i]) < 0.35f
                                 && Math.abs(easterAngularVelocity[i]) < 1.0f) {
                             easterTiltDeg[i] = easterTargetTilt[i];
                             easterAngularVelocity[i] = 0f;
                             easterRollSec[i] = 0f;
+                            float settledAngle = (float) Math.toRadians(easterTiltDeg[i]);
+                            float settledSupport = (float) Math.sqrt(
+                                Math.pow(1.15f * eggRadius * Math.sin(settledAngle), 2)
+                                + Math.pow(0.85f * eggRadius * Math.cos(settledAngle), 2));
+                            y[i] = 1f - settledSupport / Math.max(1f, h);
                         }
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
@@ -848,7 +868,11 @@ final class SeasonalOverlayView extends View {
     private void drawEasterEgg(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
         canvas.save();
         float eggAngle = easterSettled[idx] ? easterTiltDeg[idx] : 0f;
-        canvas.rotate(eggAngle, px, py);
+        float angleRadians = (float) Math.toRadians(eggAngle);
+        float supportRadius = (float) Math.sqrt(
+            Math.pow(1.15f * r * Math.sin(angleRadians), 2)
+            + Math.pow(0.85f * r * Math.cos(angleRadians), 2));
+        canvas.rotate(eggAngle, px, py + supportRadius);
         ovalBounds.set(px - r * 0.85f, py - r * 1.15f, px + r * 0.85f, py + r * 1.15f);
         canvas.drawOval(ovalBounds, paint);
 
