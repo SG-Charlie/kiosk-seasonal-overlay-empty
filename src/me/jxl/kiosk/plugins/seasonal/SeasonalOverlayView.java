@@ -200,7 +200,9 @@ final class SeasonalOverlayView extends View {
         y[i] = initialScatter ? rng.nextFloat() : -0.06f;
         ageSec[i] = 0f;
         float baseFall = (20f + rng.nextFloat() * 28f) * fallSpeedScale;
-        float fallTimeFloor = Math.max(8f, (getHeight() / Math.max(1f, density)) / Math.max(8f, baseFall) * 1.25f);
+        float minimumFallSpeed = mode == SeasonMode.LEAVES ? baseFall * 0.75f : (mode == SeasonMode.HALLOWEEN ? baseFall * 1.15f : baseFall);
+        float screenHeightDp = Math.max(800f, getHeight() / Math.max(1f, density));
+        float fallTimeFloor = Math.max(8f, screenHeightDp / Math.max(8f, minimumFallSpeed) * 1.25f);
         lifeSec[i] = Math.max(fallTimeFloor, (mode == SeasonMode.HALLOWEEN ? 12f + rng.nextFloat() * 6f : 8f) * lifetimeScale);
         float baseDrift = (10f + rng.nextFloat() * 16f) * driftSpeedScale;
         if (mode == SeasonMode.LEAVES) {
