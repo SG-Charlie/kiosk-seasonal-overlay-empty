@@ -317,11 +317,19 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             if (candidate == SeasonalOverlayView.SeasonMode.NONE) continue;
             String type = String.valueOf(rule.get("ruleType"));
             boolean matches = false;
-            if ("Easter period".equalsIgnoreCase(type)) {
+            String periodType = "Easter".equalsIgnoreCase(overlay)
+                ? String.valueOf(rule.get("easterRuleType"))
+                : ("Snow".equalsIgnoreCase(overlay) ? String.valueOf(rule.get("snowRuleType")) : "");
+            if ("Easter period".equalsIgnoreCase(periodType)) {
                 LocalDate easter = westernEaster(date.getYear());
                 int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 7)));
                 int after = Math.max(0, Math.min(60, number(rule.get("daysAfter"), 1)));
                 matches = !date.isBefore(easter.minusDays(before)) && !date.isAfter(easter.plusDays(after));
+            } else if ("Christmas period".equalsIgnoreCase(periodType)) {
+                LocalDate christmas = LocalDate.of(date.getYear(), 12, 25);
+                int before = Math.max(0, Math.min(60, number(rule.get("christmasDaysBefore"), 0)));
+                int after = Math.max(0, Math.min(60, number(rule.get("christmasDaysAfter"), 0)));
+                matches = !date.isBefore(christmas.minusDays(before)) && !date.isAfter(christmas.plusDays(after));
             } else {
                 MonthDay from = parseMonthDay(rule.get("startDate"));
                 MonthDay to = parseMonthDay(rule.get("endDate"));
