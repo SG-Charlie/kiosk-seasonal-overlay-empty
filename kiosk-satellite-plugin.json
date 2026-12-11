@@ -237,6 +237,18 @@
       }
     },
     {
+      "key": "halloweenLandingEnabled",
+      "title": "Let pumpkins land and gather",
+      "type": "boolean",
+      "default": false,
+      "group": "Halloween options",
+      "description": "Allow pumpkins to settle into a low overlapping pile. Bats and ghosts continue flying.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Halloween"
+      }
+    },
+    {
       "key": "newYearParticleCount",
       "title": "Fireworks particle count",
       "type": "select",
