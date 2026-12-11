@@ -33,7 +33,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private final EnumMap<SeasonalOverlayView.SeasonMode, Boolean> landingByMode = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Integer> particleCounts = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private volatile boolean advancedEnabled = false;
-    private volatile float advancedFallSpeed = 1f, advancedSpawnInterval = 1f, advancedLifetime = 1f;
+    private volatile float advancedFallSpeed = 1f, advancedDriftSpeed = 1f, advancedSpawnInterval = 1f, advancedLifetime = 1f;
     private volatile int halloweenPumpkins = 56, halloweenBats = 42, halloweenGhosts = 42;
     private volatile int birthdayBalloons = 35, birthdayConfetti = 105;
     private volatile float halloweenPumpkinScale = 1f, halloweenBatScale = 1f, halloweenGhostScale = 1f;
@@ -137,6 +137,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             advancedEnabled = Boolean.TRUE.equals(settings.get("advancedEnabled"));
             advancedFallSpeed = readFloat(settings, "advancedFallSpeed", 1f, 0.25f, 3f);
+            advancedDriftSpeed = readFloat(settings, "advancedDriftSpeed", 1f, 0.25f, 3f);
             advancedSpawnInterval = readFloat(settings, "advancedSpawnInterval", 1f, 0.25f, 3f);
             advancedLifetime = readFloat(settings, "advancedLifetime", 1f, 0.25f, 3f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
@@ -432,6 +433,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float ps = halloweenPumpkinScale, bs = halloweenBatScale, gs = halloweenGhostScale;
         float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
         float fall = advancedEnabled ? advancedFallSpeed : 1f;
+        float drift = advancedEnabled ? advancedDriftSpeed : 1f;
         float spawn = advancedEnabled ? advancedSpawnInterval : 1f;
         float life = advancedEnabled ? advancedLifetime : 1f;
         if (view != null) {
@@ -447,7 +449,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setHalloweenMix(pumpkins, bats, ghosts);
                 view.setBirthdayMix(balloons, confetti);
                 view.setTypeSizes(ps, bs, gs, bals, cs);
-                view.setAdvancedMotion(fall, spawn, life);
+                view.setAdvancedMotion(fall, drift, spawn, life);
             });
         }
     }
@@ -535,7 +537,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                    view.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
+                    view.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedDriftSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
@@ -556,7 +558,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                         sv.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                         sv.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                        sv.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
+                        sv.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedDriftSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
                         sv.setNightAppearance(nightMode, nightTint);
                     }
                 }
