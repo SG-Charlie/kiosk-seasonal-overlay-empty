@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.25",
+  "version": "0.4.26",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -20,7 +20,7 @@
   "settings": [
     {
       "key": "seasonMode",
-      "title": "Choose overlay",
+      "title": "Overlay selection",
       "type": "select",
       "options": [
         "Auto",
@@ -42,7 +42,7 @@
       "title": "Gather balloons at top (Birthday)",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Show a gathering of colorful balloons along the top edge during Birthday.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -57,7 +57,7 @@
       "min": 0,
       "max": 120,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Seconds before a rising balloon pops and respawns at the bottom. Set to 0 for Never pop (balloons rise without respawning).",
       "visibleWhen": {
         "key": "seasonMode",
@@ -69,7 +69,7 @@
       "title": "Birthday balloon size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -84,7 +84,7 @@
       "title": "Snow particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Snow"
@@ -99,7 +99,7 @@
       "title": "Leaves particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Leaves"
@@ -114,7 +114,7 @@
       "title": "Halloween particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Halloween"
@@ -129,7 +129,7 @@
       "title": "Fireworks particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Fireworks"
@@ -144,7 +144,7 @@
       "title": "Easter particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
@@ -159,7 +159,7 @@
       "title": "Birthday particle size",
       "type": "number",
       "default": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
@@ -174,7 +174,7 @@
       "title": "Snow particle count",
       "type": "number",
       "default": 200,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
@@ -189,7 +189,7 @@
       "title": "Let snow items land and gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Show the landing strip and gathering effect for this overlay.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -201,7 +201,7 @@
       "title": "Leaves particle count",
       "type": "number",
       "default": 200,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
@@ -216,7 +216,7 @@
       "title": "Let leaves items land and gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Show the landing strip and gathering effect for this overlay.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -228,7 +228,7 @@
       "title": "Let pumpkins land and gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Allow pumpkins to settle into a low overlapping pile. Bats and ghosts continue flying.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -240,7 +240,7 @@
       "title": "Fireworks particle count",
       "type": "number",
       "default": 140,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
@@ -255,7 +255,7 @@
       "title": "Let fireworks items land and gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Show the landing strip and gathering effect for this overlay.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -267,7 +267,7 @@
       "title": "Easter particle count",
       "type": "number",
       "default": 40,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of active particles (maximum 400).",
       "visibleWhen": {
         "key": "seasonMode",
@@ -282,7 +282,7 @@
       "title": "Let easter items land and gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Let eggs land and roll to their sides. Turn off to keep eggs moving.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -294,7 +294,7 @@
       "title": "Let birthday items gather",
       "type": "boolean",
       "default": false,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Show the landing strip and gathering effect for this overlay.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -309,7 +309,7 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -324,7 +324,7 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -339,7 +339,7 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -354,7 +354,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier for this particle type.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -369,7 +369,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier for this particle type.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -384,7 +384,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier for this particle type.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -399,7 +399,7 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of this particle type. Combined Birthday particle count is capped at 400.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -414,7 +414,7 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Number of this particle type. Combined Birthday particle count is capped at 400.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -429,7 +429,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier for this particle type.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -444,7 +444,7 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "Size multiplier for this particle type.",
       "visibleWhen": {
         "key": "seasonMode",
@@ -459,7 +459,7 @@
       "min": 0.01,
       "max": 0.09,
       "step": 0.01,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "How far falling snow can settle onto nearby snow. Maximum preserves the current behaviour; lower values require closer contact.",
       "visibleWhen": {
         "key": "snowLandingEnabled",
@@ -474,7 +474,7 @@
       "min": 0.01,
       "max": 0.09,
       "step": 0.01,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "description": "How far falling leaves can settle onto nearby leaves. Maximum preserves the current behaviour; lower values require closer contact.",
       "visibleWhen": {
         "key": "leavesLandingEnabled",
@@ -489,7 +489,7 @@
       "min": 0.05,
       "max": 0.45,
       "step": 0.025,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "snowLandingEnabled",
         "equals": true
@@ -504,7 +504,7 @@
       "min": 0.1,
       "max": 0.9,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "leavesLandingEnabled",
         "equals": true
@@ -519,7 +519,7 @@
       "min": 0.25,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "halloweenLandingEnabled",
         "equals": true
@@ -534,7 +534,7 @@
       "min": 0.25,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "easterLandingEnabled",
         "equals": true
@@ -549,7 +549,7 @@
       "min": 0.25,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "newYearLandingEnabled",
         "equals": true
@@ -564,7 +564,7 @@
       "min": 0.25,
       "max": 2,
       "step": 0.05,
-      "group": "Overlay options",
+      "group": "Overlay controls",
       "visibleWhen": {
         "key": "birthdayLandingEnabled",
         "equals": true
@@ -572,117 +572,472 @@
       "description": "Per-overlay multiplier."
     },
     {
-      "key": "advancedEnabled",
-      "title": "Enable advanced motion controls",
-      "type": "boolean",
-      "default": false,
-      "group": "Advanced controls",
-      "description": "Reveal detailed movement and timing controls for the selected overlay."
-    },
-    {
-      "key": "advancedFallSpeed",
-      "title": "Fall / movement speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.05,
-      "group": "Advanced motion",
+      "key": "snowAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 2,
+          "driftSpeed": 0.7,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
       "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+        "key": "seasonMode",
+        "equals": "Snow"
       },
-      "description": "Shared movement multiplier for other overlays."
-    },
-    {
-      "key": "advancedDriftSpeed",
-      "title": "Horizontal drift",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
       },
-      "description": "Shared movement multiplier for other overlays."
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 2,
+          "min": 0.5,
+          "max": 3.5,
+          "step": 0.1,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 0.7,
+          "min": 0.1,
+          "max": 1.3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
     },
     {
-      "key": "advancedSpawnInterval",
-      "title": "Spawn interval",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 3,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "description": "Scales the delay between particle arrivals.",
+      "key": "leavesAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 1,
+          "driftSpeed": 1.75,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
       "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      }
-    },
-    {
-      "key": "advancedSnowFallSpeed",
-      "title": "Snow fall speed",
-      "type": "number",
-      "default": 2,
-      "min": 0.5,
-      "max": 3.5,
-      "step": 0.1,
-      "group": "Advanced motion",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+        "key": "seasonMode",
+        "equals": "Leaves"
       },
-      "description": "Per-overlay multiplier."
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 1,
+          "min": 0.5,
+          "max": 1.5,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 1.75,
+          "min": 0.5,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
     },
     {
-      "key": "advancedSnowDriftSpeed",
-      "title": "Snow horizontal drift",
-      "type": "number",
-      "default": 0.7,
-      "min": 0.1,
-      "max": 1.3,
-      "step": 0.05,
-      "group": "Advanced motion",
+      "key": "halloweenAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 1,
+          "driftSpeed": 1,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
       "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+        "key": "seasonMode",
+        "equals": "Halloween"
       },
-      "description": "Per-overlay multiplier."
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
     },
     {
-      "key": "advancedLeavesFallSpeed",
-      "title": "Leaves fall speed",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 1.5,
-      "step": 0.05,
-      "group": "Advanced motion",
+      "key": "easterAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 1,
+          "driftSpeed": 1,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
       "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+        "key": "seasonMode",
+        "equals": "Easter"
       },
-      "description": "Per-overlay multiplier."
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
     },
     {
-      "key": "advancedLeavesDriftSpeed",
-      "title": "Leaves horizontal drift",
-      "type": "number",
-      "default": 1.75,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.05,
-      "group": "Advanced motion",
+      "key": "fireworksAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 1,
+          "driftSpeed": 1,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
       "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
+        "key": "seasonMode",
+        "equals": "Fireworks"
       },
-      "description": "Per-overlay multiplier."
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "birthdayAdvancedControls",
+      "title": "Advanced controls",
+      "type": "list",
+      "default": [
+        {
+          "label": "Advanced controls",
+          "enabled": false,
+          "fallSpeed": 1,
+          "driftSpeed": 1,
+          "spawnInterval": 1
+        }
+      ],
+      "group": "Overlay controls",
+      "description": "Advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      },
+      "row": {
+        "title": "label",
+        "subtitle": "enabled"
+      },
+      "fields": [
+        {
+          "key": "label",
+          "type": "string",
+          "title": "Controls",
+          "default": "Advanced controls",
+          "required": true
+        },
+        {
+          "key": "enabled",
+          "type": "boolean",
+          "title": "Enable advanced controls",
+          "default": false
+        },
+        {
+          "key": "fallSpeed",
+          "type": "number",
+          "title": "Fall / movement speed",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "driftSpeed",
+          "type": "number",
+          "title": "Horizontal drift",
+          "default": 1,
+          "min": 0.25,
+          "max": 2,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        },
+        {
+          "key": "spawnInterval",
+          "type": "number",
+          "title": "Spawn interval",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.05,
+          "visibleWhen": {
+            "key": "enabled",
+            "equals": true
+          }
+        }
+      ]
     },
     {
       "key": "calendarEntity",
@@ -706,60 +1061,72 @@
       "default": [
         {
           "overlay": "Easter",
-          "startDate": "",
-          "endDate": "",
           "daysBefore": 7,
           "daysAfter": 1,
-          "easterRuleType": "Easter period"
+          "specialRuleType": "Easter period",
+          "specialStartDate": "",
+          "specialEndDate": "",
+          "specialStartTime": "00:00",
+          "specialEndTime": "23:59"
         },
         {
           "overlay": "Halloween",
           "startDate": "10-24",
           "endDate": "10-31",
           "daysBefore": 0,
-          "daysAfter": 0
+          "daysAfter": 0,
+          "startTime": "00:00",
+          "endTime": "23:59"
         },
         {
           "overlay": "Leaves",
           "startDate": "03-20",
           "endDate": "03-20",
           "daysBefore": 0,
-          "daysAfter": 0
+          "daysAfter": 0,
+          "startTime": "00:00",
+          "endTime": "23:59"
         },
         {
           "overlay": "Leaves",
           "startDate": "09-22",
           "endDate": "09-22",
           "daysBefore": 0,
-          "daysAfter": 0
+          "daysAfter": 0,
+          "startTime": "00:00",
+          "endTime": "23:59"
         },
         {
           "overlay": "Fireworks",
           "startDate": "11-05",
           "endDate": "11-05",
           "daysBefore": 0,
-          "daysAfter": 0
+          "daysAfter": 0,
+          "startTime": "00:00",
+          "endTime": "23:59"
         },
         {
           "overlay": "Fireworks",
           "startDate": "12-31",
           "endDate": "12-31",
           "daysBefore": 0,
-          "daysAfter": 0
+          "daysAfter": 0,
+          "startTime": "00:00",
+          "endTime": "23:59"
         },
         {
           "overlay": "Snow",
-          "startDate": "12-01",
-          "endDate": "12-31",
           "daysBefore": 0,
           "daysAfter": 0,
-          "snowRuleType": "Date range",
-          "christmasDaysBefore": 0,
-          "christmasDaysAfter": 0
+          "specialRuleType": "Date range",
+          "specialStartDate": "12-01",
+          "specialEndDate": "12-31",
+          "specialStartTime": "00:00",
+          "specialEndTime": "23:59"
         }
       ],
       "group": "Overlay dates",
-      "description": "Rules are checked from top to bottom; the first matching rule wins. Dates use MM-DD and repeat every year. Date fields remain available for all rows; Easter and optional Christmas periods are available only on their relevant overlay rows.",
+      "description": "Rules are checked from top to bottom; the first matching rule wins. Dates repeat every year. Date ranges can include start and stop times (HH:MM).",
       "row": {
         "title": "overlay",
         "subtitle": [
@@ -783,83 +1150,53 @@
           "default": "Birthday"
         },
         {
-          "key": "easterRuleType",
+          "key": "specialRuleType",
           "type": "select",
-          "title": "Easter rule type",
+          "title": "Rule type",
           "options": [
             "Date range",
-            "Easter period"
-          ],
-          "default": "Easter period",
-          "visibleWhen": {
-            "key": "overlay",
-            "equals": "Easter"
-          }
-        },
-        {
-          "key": "snowRuleType",
-          "type": "select",
-          "title": "Christmas period rule",
-          "options": [
-            "Date range",
+            "Easter period",
             "Christmas period"
           ],
           "default": "Date range",
           "visibleWhen": {
             "key": "overlay",
-            "equals": "Snow"
+            "equals": [
+              "Easter",
+              "Snow"
+            ]
           }
         },
         {
           "key": "daysBefore",
           "type": "number",
-          "title": "Days before Easter",
+          "title": "Days before period",
           "default": 7,
           "min": 0,
           "max": 60,
           "step": 1,
           "visibleWhen": {
-            "key": "overlay",
-            "equals": "Easter"
+            "key": "specialRuleType",
+            "equals": [
+              "Easter period",
+              "Christmas period"
+            ]
           }
         },
         {
           "key": "daysAfter",
           "type": "number",
-          "title": "Days after Easter",
+          "title": "Days after period",
           "default": 1,
           "min": 0,
           "max": 60,
           "step": 1,
           "visibleWhen": {
-            "key": "overlay",
-            "equals": "Easter"
-          }
-        },
-        {
-          "key": "christmasDaysBefore",
-          "type": "number",
-          "title": "Days before Christmas",
-          "default": 0,
-          "min": 0,
-          "max": 60,
-          "step": 1,
-          "visibleWhen": {
-            "key": "overlay",
-            "equals": "Snow"
-          }
-        },
-        {
-          "key": "christmasDaysAfter",
-          "type": "number",
-          "title": "Days after Christmas",
-          "default": 0,
-          "min": 0,
-          "max": 60,
-          "step": 1,
-          "visibleWhen": {
-            "key": "overlay",
-            "equals": "Snow"
+            "key": "specialRuleType",
+            "equals": [
+              "Easter period",
+              "Christmas period"
+            ]
           }
         },
         {
@@ -867,14 +1204,112 @@
           "type": "string",
           "title": "Start date (MM-DD)",
           "default": "",
-          "required": false
+          "required": false,
+          "visibleWhen": {
+            "key": "overlay",
+            "equals": [
+              "Birthday",
+              "Fireworks",
+              "Halloween",
+              "Leaves"
+            ]
+          }
         },
         {
           "key": "endDate",
           "type": "string",
           "title": "End date (MM-DD)",
           "default": "",
-          "required": false
+          "required": false,
+          "visibleWhen": {
+            "key": "overlay",
+            "equals": [
+              "Birthday",
+              "Fireworks",
+              "Halloween",
+              "Leaves"
+            ]
+          }
+        },
+        {
+          "key": "startTime",
+          "type": "string",
+          "title": "Start time (HH:MM)",
+          "default": "00:00",
+          "required": false,
+          "description": "24-hour HH:MM.",
+          "visibleWhen": {
+            "key": "overlay",
+            "equals": [
+              "Birthday",
+              "Fireworks",
+              "Halloween",
+              "Leaves"
+            ]
+          }
+        },
+        {
+          "key": "endTime",
+          "type": "string",
+          "title": "Stop time (HH:MM)",
+          "default": "23:59",
+          "required": false,
+          "description": "24-hour HH:MM.",
+          "visibleWhen": {
+            "key": "overlay",
+            "equals": [
+              "Birthday",
+              "Fireworks",
+              "Halloween",
+              "Leaves"
+            ]
+          }
+        },
+        {
+          "key": "specialStartDate",
+          "type": "string",
+          "title": "Start date (MM-DD)",
+          "default": "",
+          "required": false,
+          "visibleWhen": {
+            "key": "specialRuleType",
+            "equals": "Date range"
+          }
+        },
+        {
+          "key": "specialEndDate",
+          "type": "string",
+          "title": "End date (MM-DD)",
+          "default": "",
+          "required": false,
+          "visibleWhen": {
+            "key": "specialRuleType",
+            "equals": "Date range"
+          }
+        },
+        {
+          "key": "specialStartTime",
+          "type": "string",
+          "title": "Start time (HH:MM)",
+          "default": "00:00",
+          "required": false,
+          "description": "24-hour HH:MM.",
+          "visibleWhen": {
+            "key": "specialRuleType",
+            "equals": "Date range"
+          }
+        },
+        {
+          "key": "specialEndTime",
+          "type": "string",
+          "title": "Stop time (HH:MM)",
+          "default": "23:59",
+          "required": false,
+          "description": "24-hour HH:MM.",
+          "visibleWhen": {
+            "key": "specialRuleType",
+            "equals": "Date range"
+          }
         }
       ],
       "maxItems": 32
