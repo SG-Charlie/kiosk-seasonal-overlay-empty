@@ -46,7 +46,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonPopAfterSec = 18f;
     private volatile int fireworksQuality = 0;
-    private volatile int snowStylePreset = 0;
+    private volatile int snowStylePreset = 1;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -170,12 +170,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
             Object quality = settings.get("newYearQualityPreset");
             if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
-            Object snowStyle = settings.get("snowStylePreset");
-            if (snowStyle instanceof String) {
-                String selectedSnowStyle = (String) snowStyle;
-                snowStylePreset = "Crosswind".equals(selectedSnowStyle) ? 1
-                    : ("Deep Powder".equals(selectedSnowStyle) ? 2 : ("Blizzard".equals(selectedSnowStyle) ? 3 : 0));
-            }
+            snowStylePreset = 1; // Crosswind is the fixed Snow baseline.
             balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
@@ -185,7 +180,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, parseSizeScale(settings.get("snowSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.FIREWORKS, parseSizeScale(settings.get("newYearSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.FIREWORKS, 0.5f);
             sizeScales.put(SeasonalOverlayView.SeasonMode.EASTER, parseSizeScale(settings.get("easterSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, 1.0f);
         }
@@ -316,7 +311,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         Object landing = settings.get(prefix + "LandingEnabled");
         if (landing instanceof Boolean) landingByMode.put(mode, (Boolean) landing);
         Object count = settings.get(prefix + "ParticleCount");
-        int maximumCount = mode == SeasonalOverlayView.SeasonMode.FIREWORKS ? 2000 : 400;
+        int maximumCount = mode == SeasonalOverlayView.SeasonMode.FIREWORKS ? 2000 : (mode == SeasonalOverlayView.SeasonMode.SNOW ? 1000 : 400);
         if (count instanceof Number) particleCounts.put(mode, Math.max(10, Math.min(maximumCount, ((Number) count).intValue())));
         else if (count instanceof String) {
             try { particleCounts.put(mode, Math.max(10, Math.min(maximumCount, Integer.parseInt((String) count)))); }
