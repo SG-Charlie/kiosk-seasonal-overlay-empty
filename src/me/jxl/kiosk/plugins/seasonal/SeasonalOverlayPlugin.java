@@ -412,15 +412,20 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         return LocalDate.of(year, month, day);
     }
 
+    private int particleCountFor(SeasonalOverlayView.SeasonMode mode) {
+        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
+        if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) return Math.min(400, birthdayBalloons + birthdayConfetti);
+        Integer count = particleCounts.get(mode);
+        return count == null ? 140 : count;
+    }
+
     private void pushStateToView() {
         SeasonalOverlayView view = activeView;
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
         boolean pile = Boolean.TRUE.equals(landingByMode.get(mode));
-        int count = particleCounts.containsKey(mode) ? particleCounts.get(mode) : 140;
-        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) count = Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
-        if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) count = Math.min(400, birthdayBalloons + birthdayConfetti);
+        int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
         int pumpkins = halloweenPumpkins, bats = halloweenBats, ghosts = halloweenGhosts;
         int balloons = birthdayBalloons, confetti = birthdayConfetti;
@@ -523,10 +528,14 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
-                    view.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
-                    if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) view.setSparkCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
+                    view.setParticleCount(particleCountFor(activeSeason));
+                    if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) view.setSparkCount(particleCountFor(activeSeason));
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setBalloonPopAfterSec(balloonPopAfterSec);
+                    view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
+                    view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
+                    view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
+                    view.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
@@ -540,10 +549,14 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
-                        sv.setParticleCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
-                        if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) sv.setSparkCount(particleCounts.get(activeSeason) == null ? 140 : particleCounts.get(activeSeason));
+                        sv.setParticleCount(particleCountFor(activeSeason));
+                        if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) sv.setSparkCount(particleCountFor(activeSeason));
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setBalloonPopAfterSec(balloonPopAfterSec);
+                        sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
+                        sv.setBirthdayMix(birthdayBalloons, birthdayConfetti);
+                        sv.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
+                        sv.setAdvancedMotion(advancedEnabled ? advancedFallSpeed : 1f, advancedEnabled ? advancedSpawnInterval : 1f, advancedEnabled ? advancedLifetime : 1f);
                         sv.setNightAppearance(nightMode, nightTint);
                     }
                 }
