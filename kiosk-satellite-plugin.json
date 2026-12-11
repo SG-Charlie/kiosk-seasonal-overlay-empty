@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -206,6 +206,21 @@
       "default": false,
       "group": "Birthday options",
       "description": "Show a gathering of colorful balloons along the top edge during Birthday.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "balloonPopAfterSec",
+      "title": "Balloon time before popping",
+      "type": "number",
+      "default": 18,
+      "min": 0,
+      "max": 120,
+      "step": 1,
+      "group": "Birthday options",
+      "description": "Seconds before a rising balloon pops and respawns at the bottom. Set to 0 for Never pop (balloons rise without respawning).",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
