@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.23",
+  "version": "0.4.24",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -452,7 +452,7 @@
       }
     },
     {
-      "key": "snowPileAttraction",
+      "key": "snowPileAttractionScale",
       "title": "Snow neighbour attraction",
       "type": "number",
       "default": 0.05,
@@ -467,7 +467,7 @@
       }
     },
     {
-      "key": "leavesPileAttraction",
+      "key": "leavesPileAttractionScale",
       "title": "Leaves neighbour attraction",
       "type": "number",
       "default": 0.05,
