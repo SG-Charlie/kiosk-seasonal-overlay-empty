@@ -378,8 +378,20 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             SeasonalOverlayView.SeasonMode candidate = modeFromName(overlay);
             if (candidate == SeasonalOverlayView.SeasonMode.NONE) continue;
             boolean matches = false;
-            String periodType = ("Easter".equalsIgnoreCase(overlay) || "Snow".equalsIgnoreCase(overlay))
-                ? String.valueOf(rule.get("specialRuleType")) : "Date range";
+            boolean special = "Easter".equalsIgnoreCase(overlay) || "Snow".equalsIgnoreCase(overlay);
+            String periodType = special ? String.valueOf(rule.get("specialRuleType")) : "Date range";
+            // Preserve saved date rules created by older versions of the plugin.
+            String legacyType = "Easter".equalsIgnoreCase(overlay)
+                ? String.valueOf(rule.get("easterRuleType"))
+                : ("Snow".equalsIgnoreCase(overlay) ? String.valueOf(rule.get("snowRuleType")) : "");
+            if (("null".equalsIgnoreCase(periodType) || periodType.isEmpty()
+                    || ("Date range".equalsIgnoreCase(periodType) && !legacyType.isEmpty()
+                        && !"null".equalsIgnoreCase(legacyType)
+                        && parseMonthDay(rule.get("specialStartDate")) == null
+                        && parseMonthDay(rule.get("startDate")) == null))
+                    && !"null".equalsIgnoreCase(legacyType) && !legacyType.isEmpty()) {
+                periodType = legacyType;
+            }
             if ("Easter period".equalsIgnoreCase(periodType) && "Easter".equalsIgnoreCase(overlay)) {
                 LocalDate easter = westernEaster(date.getYear());
                 int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 7)));
@@ -387,13 +399,14 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 matches = !date.isBefore(easter.minusDays(before)) && !date.isAfter(easter.plusDays(after));
             } else if ("Christmas period".equalsIgnoreCase(periodType) && "Snow".equalsIgnoreCase(overlay)) {
                 LocalDate christmas = LocalDate.of(date.getYear(), 12, 25);
-                int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 0)));
-                int after = Math.max(0, Math.min(60, number(rule.get("daysAfter"), 0)));
+                int before = Math.max(0, Math.min(60, number(rule.get("christmasDaysBefore"), number(rule.get("daysBefore"), 0))));
+                int after = Math.max(0, Math.min(60, number(rule.get("christmasDaysAfter"), number(rule.get("daysAfter"), 0))));
                 matches = !date.isBefore(christmas.minusDays(before)) && !date.isAfter(christmas.plusDays(after));
             } else {
-                boolean special = "Easter".equalsIgnoreCase(overlay) || "Snow".equalsIgnoreCase(overlay);
                 MonthDay from = parseMonthDay(rule.get(special ? "specialStartDate" : "startDate"));
                 MonthDay to = parseMonthDay(rule.get(special ? "specialEndDate" : "endDate"));
+                if (special && from == null) from = parseMonthDay(rule.get("startDate"));
+                if (special && to == null) to = parseMonthDay(rule.get("endDate"));
                 if (from != null && to != null) {
                     MonthDay today = MonthDay.from(date);
                     boolean inDateRange = from.compareTo(to) <= 0
@@ -609,7 +622,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                         sv.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                         sv.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                        sv.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), advancedEnabled ? advancedSpawnInterval : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
+                        sv.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason)) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                         sv.setNightAppearance(nightMode, nightTint);
                     }
                 }
