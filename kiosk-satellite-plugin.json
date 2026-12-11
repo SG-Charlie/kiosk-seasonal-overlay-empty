@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -379,7 +379,6 @@
       "default": [
         {
           "overlay": "Easter",
-          "ruleType": "Easter period",
           "startDate": "",
           "endDate": "",
           "daysBefore": 7,
@@ -388,7 +387,6 @@
         },
         {
           "overlay": "Halloween",
-          "ruleType": "Date range",
           "startDate": "10-24",
           "endDate": "10-31",
           "daysBefore": 0,
@@ -396,7 +394,6 @@
         },
         {
           "overlay": "Leaves",
-          "ruleType": "Date range",
           "startDate": "03-20",
           "endDate": "03-20",
           "daysBefore": 0,
@@ -404,7 +401,6 @@
         },
         {
           "overlay": "Leaves",
-          "ruleType": "Date range",
           "startDate": "09-22",
           "endDate": "09-22",
           "daysBefore": 0,
@@ -412,7 +408,6 @@
         },
         {
           "overlay": "Fireworks",
-          "ruleType": "Date range",
           "startDate": "11-05",
           "endDate": "11-05",
           "daysBefore": 0,
@@ -420,7 +415,6 @@
         },
         {
           "overlay": "Fireworks",
-          "ruleType": "Date range",
           "startDate": "12-31",
           "endDate": "12-31",
           "daysBefore": 0,
@@ -428,7 +422,6 @@
         },
         {
           "overlay": "Snow",
-          "ruleType": "Date range",
           "startDate": "12-01",
           "endDate": "12-31",
           "daysBefore": 0,
@@ -444,7 +437,7 @@
         "title": "overlay",
         "subtitle": [
           "startDate",
-          "ruleType"
+          "endDate"
         ]
       },
       "fields": [
