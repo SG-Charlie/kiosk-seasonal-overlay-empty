@@ -181,7 +181,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             Object calendar = settings.get("calendarEntity");
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
-            sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, parseSizeScale(settings.get("snowSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, readFloat(settings, "snowSizeScale", 0.5f, 0.25f, 1.5f));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.FIREWORKS, 0.5f);
