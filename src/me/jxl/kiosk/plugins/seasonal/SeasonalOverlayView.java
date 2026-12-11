@@ -87,7 +87,7 @@ final class SeasonalOverlayView extends View {
     private float balloonTypeSizeScale = 1f, confettiSizeScale = 1f;
     private float fallSpeedScale = 1f, driftSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
     private float pileAttraction = 1f;
-    private int snowStylePreset = 0;
+    private int snowStylePreset = 1;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
     private boolean nightMode = false;
@@ -901,9 +901,41 @@ final class SeasonalOverlayView extends View {
 
     private void drawParticleShape(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
         switch (mode) {
-            case SNOW:
-                canvas.drawCircle(px, py, r, paint);
+            case SNOW: {
+                int flakeColor = paint.getColor();
+                int red = Color.red(flakeColor), green = Color.green(flakeColor), blue = Color.blue(flakeColor);
+                int alphaValue = Color.alpha(flakeColor);
+
+                // Soft halo gives the flake a little depth against both light and dark screens.
+                paint.setColor(Color.argb(Math.max(12, alphaValue / 7), red, green, blue));
+                canvas.drawCircle(px, py, r * 1.75f, paint);
+                paint.setColor(flakeColor);
+
+                // Six-armed crystalline flake with short side branches.
+                accentPaint.setStyle(Paint.Style.STROKE);
+                accentPaint.setStrokeWidth(Math.max(0.7f * density, r * 0.13f));
+                accentPaint.setColor(Color.argb(Math.max(95, alphaValue), red, green, blue));
+                for (int arm = 0; arm < 6; arm++) {
+                    double angle = Math.PI * arm / 3.0;
+                    float dx = (float) Math.cos(angle);
+                    float dy = (float) Math.sin(angle);
+                    float endX = px + dx * r;
+                    float endY = py + dy * r;
+                    canvas.drawLine(px, py, endX, endY, accentPaint);
+
+                    float branchX = px + dx * r * 0.62f;
+                    float branchY = py + dy * r * 0.62f;
+                    for (int side = -1; side <= 1; side += 2) {
+                        double branchAngle = angle + side * Math.PI / 3.0;
+                        float bx = (float) Math.cos(branchAngle) * r * 0.34f;
+                        float by = (float) Math.sin(branchAngle) * r * 0.34f;
+                        canvas.drawLine(branchX, branchY, branchX - bx, branchY - by, accentPaint);
+                    }
+                }
+                paint.setColor(flakeColor);
+                canvas.drawCircle(px, py, Math.max(0.55f * density, r * 0.18f), paint);
                 break;
+            }
             case LEAVES:
                 ovalBounds.set(px - r * 1.5f, py - r * 0.8f,
                             px + r * 1.5f, py + r * 0.8f);
