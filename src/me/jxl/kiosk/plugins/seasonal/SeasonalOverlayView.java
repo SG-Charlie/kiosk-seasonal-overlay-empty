@@ -137,7 +137,7 @@ final class SeasonalOverlayView extends View {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             if (i < BURST_SPARK_COUNT) {
                 double angle = (Math.PI * 2.0 * i) / BURST_SPARK_COUNT + (rng.nextDouble() - 0.5) * 0.035;
-                float speed = 95f + rng.nextFloat() * 145f;
+                float speed = (95f + rng.nextFloat() * 145f) * fallSpeedScale;
                 x[i] = rocketX;
                 y[i] = rocketY;
                 vxDpPerSec[i] = (float) Math.cos(angle) * speed;
@@ -380,7 +380,7 @@ final class SeasonalOverlayView extends View {
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
                             easterSettled[i] = true;
-                            lifeSec[i] = ageSec[i] + 7f + rng.nextFloat() * 7f;
+                            lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
                             easterTiltDeg[i] = 0f;
                             easterTargetTilt[i] = 90f + (rng.nextFloat() - 0.5f) * 20f;
                             easterAngularVelocity[i] = 0f;
@@ -447,7 +447,7 @@ final class SeasonalOverlayView extends View {
                             x[i] += ((vxDpPerSec[i] * 0.25f + sway * 3f) * density * dt) / w;
                             y[i] += (vyDpPerSec[i] * density * dt) / h;
                             if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
-                                lifeSec[i] = ageSec[i] + 12f + rng.nextFloat() * 8f;
+                                lifeSec[i] = ageSec[i] + (12f + rng.nextFloat() * 8f) * lifetimeScale;
                             } else if (y[i] > 1.06f) resetParticle(i, false);
                         }
                     }
@@ -477,7 +477,7 @@ final class SeasonalOverlayView extends View {
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
                     if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
-                        if (settleOnPile(i, w, h, mode == SeasonMode.SNOW ? 0.90f : 0.78f)) lifeSec[i] = ageSec[i] + 8f + rng.nextFloat() * 12f;
+                        if (settleOnPile(i, w, h, mode == SeasonMode.SNOW ? 0.90f : 0.78f)) lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
                     } else if (y[i] > 1.06f) resetParticle(i, false);
                     if (!settled[i]) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
