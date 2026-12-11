@@ -45,6 +45,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile float birthdayBalloonScale = 1f, birthdayConfettiScale = 1f;
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonPopAfterSec = 18f;
+    private volatile int fireworksQuality = 0;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -166,6 +167,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
             Object balloonLife = settings.get("balloonPopAfterSec");
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
+            Object quality = settings.get("newYearQuality");
+            if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
             balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
@@ -510,7 +513,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setLandingPileEnabled(pile);
                 view.setPileAttraction(pileAttraction);
                 view.setParticleCount(count);
-                if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) view.setSparkCount(count);
+                if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
                 view.setBalloonTopGatherEnabled(topGather);
                 view.setBalloonPopAfterSec(balloonPopAfterSec);
                 view.setHalloweenMix(pumpkins, bats, ghosts);
@@ -599,7 +602,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
                     view.setParticleCount(particleCountFor(activeSeason));
-                    if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) view.setSparkCount(particleCountFor(activeSeason));
+                    if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(particleCountFor(activeSeason)); view.setFireworksQuality(fireworksQuality); }
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setBalloonPopAfterSec(balloonPopAfterSec);
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
@@ -621,7 +624,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
                         sv.setParticleCount(particleCountFor(activeSeason));
-                        if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) sv.setSparkCount(particleCountFor(activeSeason));
+                        if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { sv.setSparkCount(particleCountFor(activeSeason)); sv.setFireworksQuality(fireworksQuality); }
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setBalloonPopAfterSec(balloonPopAfterSec);
                         sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
