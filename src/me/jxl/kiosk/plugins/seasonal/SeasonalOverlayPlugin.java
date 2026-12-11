@@ -454,8 +454,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         int confetti = Math.min(birthdayConfetti, 400 - balloons);
         float ps = halloweenPumpkinScale, bs = halloweenBatScale, gs = halloweenGhostScale;
         float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
-        float fall = advancedEnabled ? fallSpeeds.getOrDefault(mode, 1f) : 1f;
-        float drift = advancedEnabled ? driftSpeeds.getOrDefault(mode, 1f) : 1f;
+        float fall = fallSpeeds.getOrDefault(mode, 1f);
+        float drift = driftSpeeds.getOrDefault(mode, 1f);
         float spawn = advancedEnabled ? advancedSpawnInterval : 1f;
         float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = mode == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction;
@@ -562,7 +562,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                    view.setAdvancedMotion(advancedEnabled ? fallSpeeds.getOrDefault(activeSeason, 1f) : 1f, advancedEnabled ? driftSpeeds.getOrDefault(activeSeason, 1f) : 1f, advancedEnabled ? advancedSpawnInterval : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
+                    view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), advancedEnabled ? advancedSpawnInterval : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
