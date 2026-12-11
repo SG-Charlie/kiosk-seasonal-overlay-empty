@@ -21,7 +21,7 @@ final class SeasonalOverlayView extends View {
         BIRTHDAY
     }
 
-    private static final int PARTICLE_COUNT = 400;
+    private static final int PARTICLE_COUNT = 1000;
     private static final int LANDING_COUNT = 36;
     private static int BURST_SPARK_COUNT = 120;
     private static final long FRAME_MIN_MS = 33L;
@@ -52,6 +52,16 @@ final class SeasonalOverlayView extends View {
     private final int[] alpha = new int[PARTICLE_COUNT];
     private final int[] paletteIndex = new int[PARTICLE_COUNT];
     private final int[] shapeVariant = new int[PARTICLE_COUNT];
+
+    // One secondary glitter fragment per main spark at most.
+    private final boolean[] fragmentSpawned = new boolean[PARTICLE_COUNT];
+    private final float[] fragmentX = new float[PARTICLE_COUNT];
+    private final float[] fragmentY = new float[PARTICLE_COUNT];
+    private final float[] fragmentVx = new float[PARTICLE_COUNT];
+    private final float[] fragmentVy = new float[PARTICLE_COUNT];
+    private final float[] fragmentAge = new float[PARTICLE_COUNT];
+    private final float[] fragmentLife = new float[PARTICLE_COUNT];
+    private final int[] fragmentPalette = new int[PARTICLE_COUNT];
 
     private final float[] landX = new float[LANDING_COUNT];
     private final float[] landSizeDp = new float[LANDING_COUNT];
@@ -137,6 +147,7 @@ final class SeasonalOverlayView extends View {
 
     private void triggerBurstSparks() {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
+            fragmentSpawned[i] = false;
             if (i < BURST_SPARK_COUNT) {
                 double angle = rng.nextDouble() * Math.PI * 2.0;
                 float speedRoll = rng.nextFloat();
@@ -702,7 +713,46 @@ final class SeasonalOverlayView extends View {
                 paint.setColor(Color.argb(a, Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
 
                 float r = (2.8f + (i % 3) * 0.9f) * sizeScale * density;
-                canvas.drawCircle(x[i] * w, y[i] * h, r, paint);
+                // Layered coloured halo, bright body and hot white centre.
+                paint.setColor(Color.argb(Math.max(0, a / 5), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                canvas.drawCircle(x[i] * w, y[i] * h, r * 2.7f, paint);
+                paint.setColor(Color.argb(Math.max(0, a * 3 / 4), Color.red(sparkColor), Color.green(sparkColor), Color.blue(sparkColor)));
+                canvas.drawCircle(x[i] * w, y[i] * h, r * 1.25f, paint);
+                paint.setColor(Color.argb(a, 255, 255, 245));
+                canvas.drawCircle(x[i] * w, y[i] * h, Math.max(1f, r * 0.48f), paint);
+
+                // Most main sparks shed one short-lived glitter fragment.
+                if (!fragmentSpawned[i] && activeAge >= lifeSec[i] * (0.38f + (i % 5) * 0.07f) && (i % 4 != 0)) {
+                    fragmentSpawned[i] = true;
+                    double fragmentAngle = rng.nextDouble() * Math.PI * 2.0;
+                    float fragmentSpeed = 28f + rng.nextFloat() * 82f;
+                    fragmentX[i] = x[i];
+                    fragmentY[i] = y[i];
+                    fragmentVx[i] = vxDpPerSec[i] * 0.18f + (float) Math.cos(fragmentAngle) * fragmentSpeed;
+                    fragmentVy[i] = vyDpPerSec[i] * 0.18f + (float) Math.sin(fragmentAngle) * fragmentSpeed;
+                    fragmentAge[i] = 0f;
+                    fragmentLife[i] = 0.38f + rng.nextFloat() * 0.48f;
+                    fragmentPalette[i] = paletteIndex[i];
+                }
+            }
+
+            // Secondary glitter is slower and fades quickly.
+            for (int i = 0; i < BURST_SPARK_COUNT; i++) {
+                if (!fragmentSpawned[i] || fragmentAge[i] >= fragmentLife[i]) continue;
+                fragmentAge[i] += dt;
+                fragmentVx[i] *= (1f - 0.72f * dt);
+                fragmentVy[i] *= (1f - 0.72f * dt);
+                fragmentVy[i] += 32f * fallSpeedScale * dt;
+                fragmentX[i] += (fragmentVx[i] * density * dt) / w;
+                fragmentY[i] += (fragmentVy[i] * density * dt) / h;
+                float fragmentFade = Math.max(0f, 1f - fragmentAge[i] / fragmentLife[i]);
+                int fragmentColor = pal[fragmentPalette[i] % pal.length];
+                int fragmentAlpha = Math.round(230f * dimFactor * fragmentFade);
+                float fragmentRadius = Math.max(0.8f, (1.2f + (i % 3) * 0.35f) * sizeScale * density);
+                paint.setColor(Color.argb(fragmentAlpha, 255, 255, 250));
+                canvas.drawCircle(fragmentX[i] * w, fragmentY[i] * h, fragmentRadius * 1.8f, paint);
+                paint.setColor(Color.argb(fragmentAlpha, Color.red(fragmentColor), Color.green(fragmentColor), Color.blue(fragmentColor)));
+                canvas.drawCircle(fragmentX[i] * w, fragmentY[i] * h, fragmentRadius, paint);
             }
 
             if (!anyAlive || fireworkTimerSec >= 2.8f) {
