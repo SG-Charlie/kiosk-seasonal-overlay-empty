@@ -180,7 +180,7 @@ final class SeasonalOverlayView extends View {
             y[i] = initialScatter ? rng.nextFloat() : 1.12f;
             particleSpawnDelaySec[i] = initialScatter ? rng.nextFloat() * 14f : 0.8f + rng.nextFloat() * 3.8f;
             ageSec[i] = 0f;
-            lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : balloonPopAfterSec;
+            lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f));
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
             vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
             return;
@@ -331,27 +331,26 @@ final class SeasonalOverlayView extends View {
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
-                        if (landingPileEnabled && settleOnPile(i, w, h, 0.78f)) {
+                        if (landingPileEnabled && settleOnGround(i, w, h)) {
                             easterSettled[i] = true;
                             lifeSec[i] = ageSec[i] + 7f + rng.nextFloat() * 7f;
                             easterTiltDeg[i] = (rng.nextBoolean() ? 1f : -1f) * (72f + rng.nextFloat() * 18f);
-                            easterRollSec[i] = 0.65f + rng.nextFloat() * 0.7f;
-                            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 14f);
+                            easterRollSec[i] = 1.2f + rng.nextFloat() * 1.6f;
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
                         }
                     } else if (easterRollSec[i] > 0f) {
                         float step = Math.min(dt, easterRollSec[i]);
-                        x[i] += (vxDpPerSec[i] * density * step) / w;
-                        easterTiltDeg[i] *= (1f - 1.7f * step);
-                        vxDpPerSec[i] *= (1f - 2.0f * step);
+                        float rollDirection = easterTiltDeg[i] >= 0f ? 1f : -1f;
+                        x[i] += (rollDirection * (22f + Math.abs(vxDpPerSec[i])) * density * step) / w;
+                        easterTiltDeg[i] *= (1f - 1.15f * step);
                         easterRollSec[i] -= step;
                         x[i] = Math.max(0.025f, Math.min(0.975f, x[i]));
                     } else {
                         easterTiltDeg[i] += (float)Math.sin(timeSec * 1.6f + phase[i]) * 0.035f;
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) {
-                    if (balloonPopAfterSec > 0f && ageSec[i] >= balloonPopAfterSec) {
+                    if (balloonPopAfterSec > 0f && ageSec[i] >= lifeSec[i]) {
                         resetParticle(i, false);
                         continue;
                     }
@@ -411,7 +410,9 @@ final class SeasonalOverlayView extends View {
                 } else {
                 if (settled[i] && (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES)) {
                     if (ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
-                    x[i] += (float)Math.sin(timeSec * 0.22f + phase[i]) * 0.000012f;
+                    x[i] += (vxDpPerSec[i] * density * dt) / Math.max(1f, w);
+                    vxDpPerSec[i] *= (1f - 0.10f * dt);
+                    if (x[i] < -0.08f || x[i] > 1.08f) { resetParticle(i, false); continue; }
                 } else if (mode == SeasonMode.LEAVES) {
                     float sway = (float) Math.sin(timeSec * 0.85f + phase[i]);
                     float flutter = (float) Math.sin(timeSec * 2.1f + phase[i] * 1.4f);
@@ -424,7 +425,7 @@ final class SeasonalOverlayView extends View {
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
                     if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
-                        if (settleOnPile(i, w, h, mode == SeasonMode.SNOW ? 0.90f : 0.78f)) lifeSec[i] = ageSec[i] + 8f + rng.nextFloat() * 12f;
+                        if (settleOnGround(i, w, h)) lifeSec[i] = ageSec[i] + 8f + rng.nextFloat() * 12f;
                     } else if (y[i] > 1.06f) resetParticle(i, false);
                     if (!settled[i]) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
@@ -456,6 +457,18 @@ final class SeasonalOverlayView extends View {
         long delay = Math.max(0L, FRAME_MIN_MS - elapsed);
         if (delay == 0L) postInvalidateOnAnimation();
         else postInvalidateDelayed(delay);
+    }
+
+    private boolean settleOnGround(int index, int w, int h) {
+        float radius = effectiveRadiusPx(index);
+        float ry = radius / Math.max(1f, h);
+        if (y[index] < 1f - ry * 1.05f) return false;
+        y[index] = 1f - ry;
+        vyDpPerSec[index] = 0f;
+        vxDpPerSec[index] = (rng.nextBoolean() ? 1f : -1f) * (10f + rng.nextFloat() * 22f);
+        settled[index] = true;
+        supportIndex[index] = -1;
+        return true;
     }
 
     private boolean settleOnPile(int index, int w, int h, float pileLimit) {
