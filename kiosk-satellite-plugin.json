@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.18",
+  "version": "0.4.19",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -67,29 +67,22 @@
     {
       "key": "balloonSize",
       "title": "Birthday balloon size",
-      "type": "select",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
-      "default": "Medium",
+      "type": "number",
+      "default": 1,
       "group": "Overlay options",
-      "description": "Adjusts the size of Birthday balloons.",
+      "description": "Size multiplier.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Birthday"
-      }
+      },
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05
     },
     {
       "key": "snowSize",
       "title": "Snow particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -105,11 +98,6 @@
       "key": "leavesSize",
       "title": "Leaves particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -125,11 +113,6 @@
       "key": "halloweenSize",
       "title": "Halloween particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -145,11 +128,6 @@
       "key": "newYearSize",
       "title": "Fireworks particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -165,11 +143,6 @@
       "key": "easterSize",
       "title": "Easter particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -185,11 +158,6 @@
       "key": "birthdaySize",
       "title": "Birthday particle size",
       "type": "number",
-      "options": [
-        "Small",
-        "Medium",
-        "Large"
-      ],
       "default": 1,
       "group": "Overlay options",
       "visibleWhen": {
@@ -199,18 +167,12 @@
       "min": 0.5,
       "max": 2,
       "step": 0.05,
-      "description": "Particle size multiplier."
+      "description": "Size multiplier."
     },
     {
       "key": "snowParticleCount",
       "title": "Snow particle count",
       "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
       "default": 140,
       "group": "Overlay options",
       "description": "Number of active particles (maximum 400).",
@@ -238,12 +200,6 @@
       "key": "leavesParticleCount",
       "title": "Leaves particle count",
       "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
       "default": 140,
       "group": "Overlay options",
       "description": "Number of active particles (maximum 400).",
@@ -283,12 +239,6 @@
       "key": "newYearParticleCount",
       "title": "Fireworks particle count",
       "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
       "default": 140,
       "group": "Overlay options",
       "description": "Number of active particles (maximum 400).",
@@ -316,12 +266,6 @@
       "key": "easterParticleCount",
       "title": "Easter particle count",
       "type": "number",
-      "options": [
-        "40",
-        "70",
-        "100",
-        "140"
-      ],
       "default": 40,
       "group": "Overlay options",
       "description": "Number of active particles (maximum 400).",
