@@ -46,6 +46,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile boolean balloonTopGatherEnabled = false;
     private volatile float balloonPopAfterSec = 18f;
     private volatile int fireworksQuality = 0;
+    private volatile int snowStylePreset = 0;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -169,6 +170,12 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
             Object quality = settings.get("newYearQualityPreset");
             if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
+            Object snowStyle = settings.get("snowStylePreset");
+            if (snowStyle instanceof String) {
+                String selectedSnowStyle = (String) snowStyle;
+                snowStylePreset = "Crosswind".equals(selectedSnowStyle) ? 1
+                    : ("Deep Powder".equals(selectedSnowStyle) ? 2 : ("Blizzard".equals(selectedSnowStyle) ? 3 : 0));
+            }
             balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
@@ -509,6 +516,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float spawn = Boolean.TRUE.equals(advancedEnabledByMode.get(mode)) ? spawnIntervals.getOrDefault(mode, 1f) : 1f;
         float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = mode == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction;
+        int selectedSnowStyle = snowStylePreset;
         if (view != null) {
             view.post(() -> {
                 view.setSeasonMode(mode);
@@ -516,6 +524,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setBalloonSizeScale(bScale);
                 view.setLandingPileEnabled(pile);
                 view.setPileAttraction(pileAttraction);
+                if (mode == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(selectedSnowStyle);
                 view.setParticleCount(count);
                 if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
                 view.setBalloonTopGatherEnabled(topGather);
@@ -605,6 +614,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setBalloonSizeScale(balloonSizeScale);
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
+                    if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(snowStylePreset);
                     view.setParticleCount(particleCountFor(activeSeason));
                     if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(particleCountFor(activeSeason)); view.setFireworksQuality(fireworksQuality); }
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
@@ -627,6 +637,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setBalloonSizeScale(balloonSizeScale);
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
+                        if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) sv.setSnowStylePreset(snowStylePreset);
                         sv.setParticleCount(particleCountFor(activeSeason));
                         if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { sv.setSparkCount(particleCountFor(activeSeason)); sv.setFireworksQuality(fireworksQuality); }
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
