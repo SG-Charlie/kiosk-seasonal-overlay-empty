@@ -320,6 +320,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             String periodType = "Easter".equalsIgnoreCase(overlay)
                 ? String.valueOf(rule.get("easterRuleType"))
                 : ("Snow".equalsIgnoreCase(overlay) ? String.valueOf(rule.get("snowRuleType")) : "");
+            // Keep existing saved rules working when upgrading from versions using ruleType.
+            if ("null".equalsIgnoreCase(periodType) || periodType.isEmpty()) {
+                periodType = String.valueOf(rule.get("ruleType"));
+            }
             if ("Easter period".equalsIgnoreCase(periodType)) {
                 LocalDate easter = westernEaster(date.getYear());
                 int before = Math.max(0, Math.min(60, number(rule.get("daysBefore"), 7)));
