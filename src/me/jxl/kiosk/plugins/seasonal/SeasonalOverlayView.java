@@ -23,7 +23,7 @@ final class SeasonalOverlayView extends View {
 
     private static final int PARTICLE_COUNT = 400;
     private static final int LANDING_COUNT = 36;
-    private static final int BURST_SPARK_COUNT = 120;
+    private static int BURST_SPARK_COUNT = 120;
     private static final long FRAME_MIN_MS = 33L;
 
     private static final int[][] FIREWORK_PALETTES = new int[][] {
@@ -263,13 +263,17 @@ final class SeasonalOverlayView extends View {
     }
 
     void setParticleCount(int count) {
-        int safe = Math.max(10, Math.min(PARTICLE_COUNT, count));
+        int safe = Math.max(0, Math.min(PARTICLE_COUNT, count));
         if (activeParticleCount != safe) {
             activeParticleCount = safe;
             postInvalidateOnAnimation();
         }
     }
 
+    void setSparkCount(int count) {
+        BURST_SPARK_COUNT = Math.max(10, Math.min(PARTICLE_COUNT, count));
+        postInvalidateOnAnimation();
+    }
     void setHalloweenMix(int pumpkins, int bats, int ghosts) {
         halloweenPumpkinCount = Math.max(0, Math.min(PARTICLE_COUNT, pumpkins));
         halloweenBatCount = Math.max(0, Math.min(PARTICLE_COUNT, bats));
