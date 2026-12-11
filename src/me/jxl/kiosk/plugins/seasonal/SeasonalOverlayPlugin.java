@@ -153,18 +153,18 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
             Object balloonLife = settings.get("balloonPopAfterSec");
             balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
-            balloonSizeScale = parseSizeScale(settings.get("balloonSize"));
+            balloonSizeScale = parseSizeScale(settings.get("balloonSizeScale"));
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
             Object calendar = settings.get("calendarEntity");
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
-            sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, parseSizeScale(settings.get("snowSize")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSize")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSize")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.FIREWORKS, parseSizeScale(settings.get("newYearSize")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.EASTER, parseSizeScale(settings.get("easterSize")));
-            sizeScales.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, parseSizeScale(settings.get("birthdaySize")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, parseSizeScale(settings.get("snowSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.FIREWORKS, parseSizeScale(settings.get("newYearSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.EASTER, parseSizeScale(settings.get("easterSizeScale")));
+            sizeScales.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, parseSizeScale(settings.get("birthdaySizeScale")));
         }
         recomputeSeasonAndSize();
     }
