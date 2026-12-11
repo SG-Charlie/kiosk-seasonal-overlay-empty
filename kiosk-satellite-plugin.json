@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -65,7 +65,7 @@
       }
     },
     {
-      "key": "balloonSize",
+      "key": "balloonSizeScale",
       "title": "Birthday balloon size",
       "type": "number",
       "default": 1,
@@ -80,7 +80,7 @@
       "step": 0.05
     },
     {
-      "key": "snowSize",
+      "key": "snowSizeScale",
       "title": "Snow particle size",
       "type": "number",
       "default": 1,
@@ -95,7 +95,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "leavesSize",
+      "key": "leavesSizeScale",
       "title": "Leaves particle size",
       "type": "number",
       "default": 1,
@@ -110,7 +110,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "halloweenSize",
+      "key": "halloweenSizeScale",
       "title": "Halloween particle size",
       "type": "number",
       "default": 1,
@@ -125,7 +125,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "newYearSize",
+      "key": "newYearSizeScale",
       "title": "Fireworks particle size",
       "type": "number",
       "default": 1,
@@ -140,7 +140,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "easterSize",
+      "key": "easterSizeScale",
       "title": "Easter particle size",
       "type": "number",
       "default": 1,
@@ -155,7 +155,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "birthdaySize",
+      "key": "birthdaySizeScale",
       "title": "Birthday particle size",
       "type": "number",
       "default": 1,
