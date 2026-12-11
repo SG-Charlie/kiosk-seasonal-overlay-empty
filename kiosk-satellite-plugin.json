@@ -482,19 +482,102 @@
       }
     },
     {
-      "key": "advancedFallSpeed",
-      "title": "Fall / movement speed",
+      "key": "snowParticleLifetime",
+      "title": "Snow particle lifetime",
+      "type": "number",
+      "default": 0.25,
+      "min": 0.05,
+      "max": 0.45,
+      "step": 0.025,
+      "group": "Overlay options",
+      "visibleWhen": {
+        "key": "snowLandingEnabled",
+        "equals": true
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "leavesParticleLifetime",
+      "title": "Leaves particle lifetime",
+      "type": "number",
+      "default": 0.5,
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.05,
+      "group": "Overlay options",
+      "visibleWhen": {
+        "key": "leavesLandingEnabled",
+        "equals": true
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "halloweenParticleLifetime",
+      "title": "Halloween particle lifetime",
       "type": "number",
       "default": 1,
       "min": 0.25,
-      "max": 3,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "description": "Scales falling and gravity-driven movement.",
+      "max": 2,
+      "step": 0.1,
+      "group": "Overlay options",
       "visibleWhen": {
-        "key": "advancedEnabled",
+        "key": "halloweenLandingEnabled",
         "equals": true
-      }
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "easterParticleLifetime",
+      "title": "Easter particle lifetime",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.1,
+      "group": "Overlay options",
+      "visibleWhen": {
+        "key": "easterLandingEnabled",
+        "equals": true
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "fireworksParticleLifetime",
+      "title": "Fireworks particle lifetime",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.1,
+      "group": "Overlay options",
+      "visibleWhen": {
+        "key": "newYearLandingEnabled",
+        "equals": true
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "birthdayParticleLifetime",
+      "title": "Birthday particle lifetime",
+      "type": "number",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.1,
+      "group": "Overlay options",
+      "visibleWhen": {
+        "key": "birthdayLandingEnabled",
+        "equals": true
+      },
+      "description": "Per-overlay multiplier."
+    },
+    {
+      "key": "advancedEnabled",
+      "title": "Enable advanced motion controls",
+      "type": "boolean",
+      "default": false,
+      "group": "Advanced controls",
+      "description": "Reveal detailed movement and timing controls for the selected overlay."
     },
     {
       "key": "advancedSpawnInterval",
@@ -506,21 +589,6 @@
       "step": 0.05,
       "group": "Advanced motion",
       "description": "Scales the delay between particle arrivals.",
-      "visibleWhen": {
-        "key": "advancedEnabled",
-        "equals": true
-      }
-    },
-    {
-      "key": "advancedDriftSpeed",
-      "title": "Horizontal drift",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 3,
-      "step": 0.05,
-      "group": "Advanced motion",
-      "description": "Scales sideways drift and horizontal movement.",
       "visibleWhen": {
         "key": "advancedEnabled",
         "equals": true
@@ -720,104 +788,6 @@
         "equals": true
       },
       "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "snowParticleLifetime",
-      "title": "Snow particle lifetime",
-      "type": "number",
-      "default": 0.25,
-      "min": 0.05,
-      "max": 0.45,
-      "step": 0.025,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "snowLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "leavesParticleLifetime",
-      "title": "Leaves particle lifetime",
-      "type": "number",
-      "default": 0.5,
-      "min": 0.1,
-      "max": 0.9,
-      "step": 0.05,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "leavesLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "halloweenParticleLifetime",
-      "title": "Halloween particle lifetime",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.1,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "halloweenLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "easterParticleLifetime",
-      "title": "Easter particle lifetime",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.1,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "easterLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "fireworksParticleLifetime",
-      "title": "Fireworks particle lifetime",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.1,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "newYearLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "birthdayParticleLifetime",
-      "title": "Birthday particle lifetime",
-      "type": "number",
-      "default": 1,
-      "min": 0.25,
-      "max": 2,
-      "step": 0.1,
-      "group": "Overlay options",
-      "visibleWhen": {
-        "key": "birthdayLandingEnabled",
-        "equals": true
-      },
-      "description": "Per-overlay multiplier."
-    },
-    {
-      "key": "advancedEnabled",
-      "title": "Enable advanced motion controls",
-      "type": "boolean",
-      "default": false,
-      "group": "Advanced controls",
-      "description": "Reveal detailed movement and timing controls for the selected overlay."
     },
     {
       "key": "calendarEntity",
