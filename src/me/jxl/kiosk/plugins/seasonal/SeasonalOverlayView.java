@@ -378,7 +378,11 @@ final class SeasonalOverlayView extends View {
         postInvalidateOnAnimation();
     }
     void setSnowStylePreset(int preset) {
-        snowStylePreset = Math.max(0, Math.min(3, preset));
+        int next = Math.max(0, Math.min(3, preset));
+        if (snowStylePreset != next) {
+            snowStylePreset = next;
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+        }
         postInvalidateOnAnimation();
     }
 
