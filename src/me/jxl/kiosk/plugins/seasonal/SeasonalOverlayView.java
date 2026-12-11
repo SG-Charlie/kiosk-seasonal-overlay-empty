@@ -766,7 +766,7 @@ final class SeasonalOverlayView extends View {
                 fragmentAge[i] += dt;
                 fragmentVx[i] *= (1f - 0.72f * dt);
                 fragmentVy[i] *= (1f - 0.72f * dt);
-                fragmentVy[i] += 32f * fallSpeedScale * dt;
+                fragmentVy[i] += 110f * fallSpeedScale * dt;
                 fragmentX[i] += (fragmentVx[i] * density * dt) / w;
                 fragmentY[i] += (fragmentVy[i] * density * dt) / h;
                 float fragmentFade = Math.max(0f, 1f - fragmentAge[i] / fragmentLife[i]);
