@@ -87,6 +87,8 @@ final class SeasonalOverlayView extends View {
     private final float[] easterSpawnDelaySec = new float[PARTICLE_COUNT];
     private final float[] easterTiltDeg = new float[PARTICLE_COUNT];
     private final float[] easterRollSec = new float[PARTICLE_COUNT];
+    private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
+    private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
     SeasonalOverlayView(Context context) {
         super(context);
         density = Math.max(1f, context.getResources().getDisplayMetrics().density);
@@ -156,6 +158,8 @@ final class SeasonalOverlayView extends View {
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
+        easterAngularVelocity[i] = 0f;
+        easterTargetTilt[i] = 90f;
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
             lifeSec[i] = 1f;
@@ -334,21 +338,27 @@ final class SeasonalOverlayView extends View {
                         if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
                             easterSettled[i] = true;
                             lifeSec[i] = ageSec[i] + 7f + rng.nextFloat() * 7f;
-                            easterTiltDeg[i] = (rng.nextBoolean() ? 1f : -1f) * (72f + rng.nextFloat() * 18f);
-                            easterRollSec[i] = 1.1f + rng.nextFloat() * 1.3f;
-                            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 14f);
+                            easterTiltDeg[i] = 0f;
+                            easterTargetTilt[i] = 90f + (rng.nextFloat() - 0.5f) * 20f;
+                            easterAngularVelocity[i] = 0f;
+                            easterRollSec[i] = 1f;
+                            vxDpPerSec[i] = 0f;
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
                         }
                     } else if (easterRollSec[i] > 0f) {
-                        float step = Math.min(dt, easterRollSec[i]);
-                        x[i] += ((vxDpPerSec[i] >= 0f ? 1f : -1f) * (24f + Math.abs(vxDpPerSec[i])) * density * step) / w;
-                        easterTiltDeg[i] *= (1f - 1.7f * step);
-                        vxDpPerSec[i] *= (1f - 1.2f * step);
-                        easterRollSec[i] -= step;
-                        x[i] = Math.max(0.025f, Math.min(0.975f, x[i]));
-                    } else {
-                        easterTiltDeg[i] += (float)Math.sin(timeSec * 1.6f + phase[i]) * 0.035f;
+                        // Damped rotational spring: fall upright, roll past horizontal,
+                        // then rock back and settle exactly on the egg's long side.
+                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * 48f
+                            - easterAngularVelocity[i] * 11f;
+                        easterAngularVelocity[i] += angularAcceleration * dt;
+                        easterTiltDeg[i] += easterAngularVelocity[i] * dt;
+                        if (Math.abs(easterTargetTilt[i] - easterTiltDeg[i]) < 0.35f
+                                && Math.abs(easterAngularVelocity[i]) < 1.0f) {
+                            easterTiltDeg[i] = easterTargetTilt[i];
+                            easterAngularVelocity[i] = 0f;
+                            easterRollSec[i] = 0f;
+                        }
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i % 4 == 0) {
                     if (balloonPopAfterSec > 0f && ageSec[i] >= lifeSec[i]) {
@@ -761,7 +771,7 @@ final class SeasonalOverlayView extends View {
 
     private void drawEasterEgg(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
         canvas.save();
-        float eggAngle = easterSettled[idx] ? easterTiltDeg[idx] : (float) Math.sin(timeSec * 1.8f + phase[idx]) * 12f;
+        float eggAngle = easterSettled[idx] ? easterTiltDeg[idx] : 0f;
         canvas.rotate(eggAngle, px, py);
         ovalBounds.set(px - r * 0.85f, py - r * 1.15f, px + r * 0.85f, py + r * 1.15f);
         canvas.drawOval(ovalBounds, paint);
