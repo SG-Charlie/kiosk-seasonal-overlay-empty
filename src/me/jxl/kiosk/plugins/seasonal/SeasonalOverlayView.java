@@ -241,7 +241,14 @@ final class SeasonalOverlayView extends View {
         }
 
         x[i] = rng.nextFloat();
-        y[i] = initialScatter ? rng.nextFloat() : -0.06f;
+        if (mode == SeasonMode.LEAVES && initialScatter) {
+            // Stratify the initial field vertically so every active leaf is visible
+            // immediately, rather than relying on random positions and hidden delays.
+            int spreadCount = Math.max(1, activeParticleCount);
+            y[i] = (i % spreadCount + rng.nextFloat()) / spreadCount;
+        } else {
+            y[i] = initialScatter ? rng.nextFloat() : -0.06f;
+        }
         ageSec[i] = 0f;
         float baseFall = (20f + rng.nextFloat() * 28f) * fallSpeedScale;
         float minimumFallSpeed = mode == SeasonMode.LEAVES ? baseFall * 0.75f : (mode == SeasonMode.HALLOWEEN ? baseFall * 1.15f : baseFall);
@@ -271,10 +278,12 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
-        if (mode == SeasonMode.LEAVES || mode == SeasonMode.SNOW
+        if (mode == SeasonMode.LEAVES) {
+            // The initial leaf field is already vertically distributed, so do not
+            // hide particles behind startup timers. Keep staggered delays on respawn.
+            particleSpawnDelaySec[i] = initialScatter ? 0f : rng.nextFloat() * 2f * spawnIntervalScale;
+        } else if (mode == SeasonMode.SNOW
                 || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
-            // Snow and Leaves share the same startup schedule: particles begin
-            // distributed through the viewport, then respawn above it in waves.
             particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN) {
@@ -332,6 +341,10 @@ final class SeasonalOverlayView extends View {
         int safe = Math.max(0, Math.min(PARTICLE_COUNT, count));
         if (activeParticleCount != safe) {
             activeParticleCount = safe;
+            if (mode == SeasonMode.LEAVES) {
+                // Rebuild the visible startup field using the final configured count.
+                for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+            }
             postInvalidateOnAnimation();
         }
     }
@@ -402,7 +415,7 @@ final class SeasonalOverlayView extends View {
         leavesFallScale = nextFall;
         leavesWindScale = nextWind;
         if (changed && mode == SeasonMode.LEAVES) {
-            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, false);
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
         }
         postInvalidateOnAnimation();
     }
