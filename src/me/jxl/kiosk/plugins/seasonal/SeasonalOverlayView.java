@@ -25,6 +25,7 @@ final class SeasonalOverlayView extends View {
     private static final int LANDING_COUNT = 36;
     private static int BURST_SPARK_COUNT = 120;
     private static final long FRAME_MIN_MS = 33L;
+    private static final float LEAF_DEPARTURE_DURATION = 2.5f;
 
     private static final int[][] FIREWORK_PALETTES = new int[][] {
         new int[] { Color.rgb(255, 232, 92), Color.rgb(255, 195, 45), Color.rgb(255, 250, 190), Color.rgb(255, 150, 40) },
@@ -70,6 +71,7 @@ final class SeasonalOverlayView extends View {
     private final int[] landPalette = new int[LANDING_COUNT];
 
     private final boolean[] settled = new boolean[PARTICLE_COUNT];
+    private final boolean[] leafDeparting = new boolean[PARTICLE_COUNT];
     private final int[] supportIndex = new int[PARTICLE_COUNT];
     private final float[] settledBobPhase = new float[PARTICLE_COUNT];
     private final float[] particleSpawnDelaySec = new float[PARTICLE_COUNT];
@@ -196,6 +198,7 @@ final class SeasonalOverlayView extends View {
     private void resetParticle(int i, boolean initialScatter) {
         easterSettled[i] = false;
         settled[i] = false;
+        leafDeparting[i] = false;
         supportIndex[i] = -2;
         settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
         particleSpawnDelaySec[i] = 0f;
@@ -590,21 +593,41 @@ final class SeasonalOverlayView extends View {
                     else if (x[i] > 1.1f) x[i] = -0.1f;
 
                 } else {
+                if (settled[i] && mode == SeasonMode.LEAVES && !leafDeparting[i]
+                        && ageSec[i] >= lifeSec[i] - LEAF_DEPARTURE_DURATION) {
+                    // Lift the leaf from its resting position shortly before its
+                    // post-landing lifetime ends, then let it drift off-screen.
+                    settled[i] = false;
+                    leafDeparting[i] = true;
+                    supportIndex[i] = -2;
+                    vyDpPerSec[i] = 42f + rng.nextFloat() * 22f;
+                    vxDpPerSec[i] += (rng.nextBoolean() ? 1f : -1f) * (18f + rng.nextFloat() * 28f);
+                }
                 if (settled[i] && (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES)) {
-                    if (ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
+                    if (ageSec[i] >= lifeSec[i] && !leafDeparting[i]) { resetParticle(i, false); continue; }
                     x[i] += (float)Math.sin(timeSec * 0.22f + phase[i]) * 0.000012f;
                 } else if (mode == SeasonMode.LEAVES) {
-                    float[] windAmplitude = {10f, 34f, 58f, 18f};
-                    float[] gustRate = {0.32f, 0.62f, 1.05f, 0.42f};
-                    float[] turbulence = {4f, 12f, 24f, 6f};
-                    float broadGust = (float)Math.sin(timeSec * gustRate[leavesPhysicsPreset] + phase[i] * 0.22f);
-                    float localGust = (float)Math.sin(timeSec * (gustRate[leavesPhysicsPreset] * 2.8f) + phase[i] * 1.7f);
-                    float flutter = (float)Math.sin(timeSec * 2.1f + phase[i] * 1.4f);
-                    float windTarget = (broadGust * windAmplitude[leavesPhysicsPreset]
-                        + localGust * turbulence[leavesPhysicsPreset]) * leavesWindScale;
-                    vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * 0.9f);
-                    x[i] += ((vxDpPerSec[i] + flutter * turbulence[leavesPhysicsPreset] * 0.35f) * density * dt) / w;
-                    y[i] += (vyDpPerSec[i] * 0.8f * density * dt) / h;
+                    if (leafDeparting[i]) {
+                        // A small gust and tumbling motion make the departure feel natural.
+                        vyDpPerSec[i] += 34f * fallSpeedScale * dt;
+                        vxDpPerSec[i] *= (1f - 0.10f * dt);
+                        x[i] += (vxDpPerSec[i] * density * dt) / w;
+                        y[i] += (vyDpPerSec[i] * density * dt) / h;
+                        settledLeafAngleDeg[i] += (vxDpPerSec[i] >= 0f ? 1f : -1f)
+                            * (105f + Math.abs(vxDpPerSec[i]) * 0.7f) * dt;
+                    } else {
+                        float[] windAmplitude = {10f, 34f, 58f, 18f};
+                        float[] gustRate = {0.32f, 0.62f, 1.05f, 0.42f};
+                        float[] turbulence = {4f, 12f, 24f, 6f};
+                        float broadGust = (float)Math.sin(timeSec * gustRate[leavesPhysicsPreset] + phase[i] * 0.22f);
+                        float localGust = (float)Math.sin(timeSec * (gustRate[leavesPhysicsPreset] * 2.8f) + phase[i] * 1.7f);
+                        float flutter = (float)Math.sin(timeSec * 2.1f + phase[i] * 1.4f);
+                        float windTarget = (broadGust * windAmplitude[leavesPhysicsPreset]
+                            + localGust * turbulence[leavesPhysicsPreset]) * leavesWindScale;
+                        vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * 0.9f);
+                        x[i] += ((vxDpPerSec[i] + flutter * turbulence[leavesPhysicsPreset] * 0.35f) * density * dt) / w;
+                        y[i] += (vyDpPerSec[i] * 0.8f * density * dt) / h;
+                    }
                 } else if (mode == SeasonMode.SNOW) {
                     float windAmplitude;
                     float gustRate;
@@ -626,13 +649,20 @@ final class SeasonalOverlayView extends View {
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
-                    if (mode == SeasonMode.SNOW && landingPileEnabled && !settled[i]) {
-                        if (settleOnPile(i, w, h, 0.90f)) {
-                            lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
+                    if ((mode == SeasonMode.LEAVES || (mode == SeasonMode.SNOW && landingPileEnabled))
+                            && !settled[i] && !leafDeparting[i]) {
+                        boolean landed = mode == SeasonMode.LEAVES
+                            ? settleOnBottomScatter(i, w, h, timeSec)
+                            : settleOnPile(i, w, h, 0.90f);
+                        if (landed) {
+                            // Give leaves a substantial settled period before their
+                            // final 2.5-second drift off the bottom of the viewport.
+                            float restingLifetime = Math.max(10f,
+                                (12f + rng.nextFloat() * 12f) * lifetimeScale);
+                            lifeSec[i] = ageSec[i] + restingLifetime;
                         }
                     } else if (y[i] > (mode == SeasonMode.LEAVES ? 1.20f : 1.06f)) {
-                        // Leaves pass below the viewport before respawning, avoiding
-                        // a visible hard-edge disappearance at the bottom of the screen.
+                        // Departing leaves clear the bottom edge before respawning.
                         resetParticle(i, false);
                     }
                     if (!settled[i]) {
