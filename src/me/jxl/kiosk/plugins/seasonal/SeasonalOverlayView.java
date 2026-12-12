@@ -272,11 +272,28 @@ final class SeasonalOverlayView extends View {
             ageSec[i] = 0f;
             lifeSec[i] = 19f * lifetimeScale;
             float direction = fromLeft ? 1f : -1f;
-            // A sharp upward discharge with a narrow inward fan creates the
-            // characteristic cone-shaped plume as the pieces separate in flight.
-            vxDpPerSec[i] = direction * (45f + rng.nextFloat() * 45f)
-                + (rng.nextFloat() - 0.5f) * 24f;
             vyDpPerSec[i] = -(610f + rng.nextFloat() * 50f);
+            // Assign each cannon a stratified set of landing-side positions
+            // across almost the entire display. Calculate the launch velocity
+            // needed to reach those positions by the vertical apex, accounting
+            // for the same horizontal drag applied in the animation loop.
+            int cannonParticle = confettiSlot / 2;
+            int cannonParticleCount = Math.max(1, (birthdayConfettiCount + 1) / 2);
+            float spreadPosition = (cannonParticle + rng.nextFloat() * 0.72f)
+                / cannonParticleCount;
+            spreadPosition = Math.max(0f, Math.min(1f, spreadPosition));
+            float targetX = fromLeft
+                ? 0.035f + spreadPosition * 0.93f
+                : 0.965f - spreadPosition * 0.93f;
+            float screenWidthDp = Math.max(1f, getWidth() / Math.max(1f, density));
+            float timeToApex = Math.abs(vyDpPerSec[i]) / 270f;
+            float horizontalDrag = 0.85f;
+            float dragTravelFactor = (1f - (float)Math.exp(-horizontalDrag * timeToApex))
+                / horizontalDrag;
+            float requiredVelocity = ((targetX - cannonX) * screenWidthDp)
+                / Math.max(0.1f, dragTravelFactor);
+            // Small variation keeps the fan organic without sacrificing coverage.
+            vxDpPerSec[i] = requiredVelocity + (rng.nextFloat() - 0.5f) * 18f;
             // All particles belonging to a cannon share precisely the same
             // launch delay on startup and on every subsequent volley.
             particleSpawnDelaySec[i] = cannon * 1.1f * spawnIntervalScale;
