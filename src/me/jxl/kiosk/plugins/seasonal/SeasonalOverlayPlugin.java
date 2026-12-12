@@ -38,7 +38,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> fallSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> driftSpeeds = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
     private final EnumMap<SeasonalOverlayView.SeasonMode, Float> particleLifetimes = new EnumMap<>(SeasonalOverlayView.SeasonMode.class);
-    private volatile float snowPileAttraction = 1f, leavesPileAttraction = 1f;
+    private volatile float snowPileAttraction = 1f;
     private volatile int halloweenPumpkins = 56, halloweenBats = 42, halloweenGhosts = 42;
     private volatile int birthdayBalloons = 35, birthdayConfetti = 105;
     private volatile float halloweenPumpkinScale = 1f, halloweenBatScale = 1f, halloweenGhostScale = 1f;
@@ -49,7 +49,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile int snowStylePreset = 1;
     private volatile int snowQualityPreset = 0;
     private volatile int leavesPhysicsPreset = 0;
-    private volatile float leavesFallSpeedScale = 1f, leavesWindStrength = 1f, leavesStackHeightScale = 1f;
+    private volatile float leavesFallSpeedScale = 1f, leavesWindStrength = 1f;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -157,12 +157,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "fireworks");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             snowPileAttraction = 0.05f;
-            leavesPileAttraction = readFloat(settings, "leavesPileAttractionScale", 0.05f, 0.01f, 0.09f);
             Object leafPreset = settings.get("leavesPhysicsPreset");
             leavesPhysicsPreset = leafPreset instanceof String ? ("Crosswind".equals(leafPreset) ? 1 : ("Whirling Gusts".equals(leafPreset) ? 2 : ("Heavy Leaf Fall".equals(leafPreset) ? 3 : 0))) : 0;
             leavesFallSpeedScale = readFloat(settings, "leavesFallSpeedScale", 1f, 0.5f, 1.8f);
             leavesWindStrength = readFloat(settings, "leavesWindStrength", 1f, 0.1f, 2.5f);
-            leavesStackHeightScale = readFloat(settings, "leavesStackHeightScale", 1f, 0.5f, 2.5f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
             halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
@@ -508,7 +506,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
-        boolean pile = Boolean.TRUE.equals(landingByMode.get(mode));
+        boolean pile = mode != SeasonalOverlayView.SeasonMode.LEAVES && Boolean.TRUE.equals(landingByMode.get(mode));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
         int pumpkins = Math.min(400, halloweenPumpkins);
@@ -522,7 +520,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float drift = driftSpeeds.getOrDefault(mode, 1f);
         float spawn = Boolean.TRUE.equals(advancedEnabledByMode.get(mode)) ? spawnIntervals.getOrDefault(mode, 1f) : 1f;
         float life = particleLifetimes.getOrDefault(mode, 1f);
-        float pileAttraction = mode == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction;
+        float pileAttraction = snowPileAttraction;
         int selectedSnowStyle = snowStylePreset;
         if (view != null) {
             view.post(() -> {
@@ -531,7 +529,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setBalloonSizeScale(bScale);
                 view.setLandingPileEnabled(pile);
                 view.setPileAttraction(pileAttraction);
-                if (mode == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
+                if (mode == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength);
                 if (mode == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(selectedSnowStyle);
                 view.setParticleCount(count);
                 if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
@@ -621,8 +619,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
-                    view.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
-                    if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
+                    view.setPileAttraction(snowPileAttraction);
+                    if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(snowStylePreset);
                     view.setParticleCount(particleCountFor(activeSeason));
                     if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(particleCountFor(activeSeason)); view.setFireworksQuality(fireworksQuality); }
@@ -645,8 +643,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
-                        sv.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
-                        if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) sv.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
+                        sv.setPileAttraction(snowPileAttraction);
+                        if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) sv.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) sv.setSnowStylePreset(snowStylePreset);
                         sv.setParticleCount(particleCountFor(activeSeason));
                         if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { sv.setSparkCount(particleCountFor(activeSeason)); sv.setFireworksQuality(fireworksQuality); }
