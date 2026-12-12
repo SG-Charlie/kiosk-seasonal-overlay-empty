@@ -658,6 +658,11 @@ final class SeasonalOverlayView extends View {
         else postInvalidateDelayed(delay);
     }
 
+    // Preserve the existing three-argument entry point for Easter and Halloween.
+    private boolean settleOnBottomScatter(int index, int w, int h) {
+        return settleOnBottomScatter(index, w, h, 0f);
+    }
+
     private boolean settleOnBottomScatter(int index, int w, int h, float timeSec) {
         float radius = effectiveRadiusPx(index);
         float rx = radius / Math.max(1f, w);
