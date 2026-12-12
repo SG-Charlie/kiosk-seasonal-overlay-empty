@@ -257,29 +257,29 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.BIRTHDAY) {
-            // Each cannon fires a complete, synchronised puff. Puffs alternate
-            // between the left and right corners; every particle in a puff shares
-            // its launch time and lifetime.
+            // Each corner owns half of the confetti payload. Every piece assigned
+            // to one cannon launches in the same instant as a single dense burst;
+            // the two cannons then take turns, left first and right second.
             paletteIndex[i] = (i - birthdayBalloonCount) % 7;
             int confettiSlot = Math.max(0, i - birthdayBalloonCount);
-            int puffSize = 12;
-            int puff = confettiSlot / puffSize;
-            boolean fromLeft = (puff % 2) == 0;
+            int cannon = confettiSlot % 2;
+            boolean fromLeft = cannon == 0;
             float cannonX = fromLeft ? 0.035f : 0.965f;
-            x[i] = cannonX + (rng.nextFloat() - 0.5f) * 0.025f;
+            // Keep the mouth of the cannon tight: the plume should expand after
+            // leaving the barrel, not appear as a cloud already spread out.
+            x[i] = cannonX + (rng.nextFloat() - 0.5f) * 0.006f;
             y[i] = 0.955f;
             ageSec[i] = 0f;
-            lifeSec[i] = (18f + (puff % 3) * 1.5f) * lifetimeScale;
+            lifeSec[i] = 19f * lifetimeScale;
             float direction = fromLeft ? 1f : -1f;
-            // A fast upward blast with a broad inward fan spreads the puff
-            // across the display as it climbs.
-            vxDpPerSec[i] = direction * (75f + rng.nextFloat() * 175f)
-                + (rng.nextFloat() - 0.5f) * 65f;
-            vyDpPerSec[i] = -(450f + rng.nextFloat() * 70f);
-            // Keep every member of a puff exactly in step, including respawns.
-            particleSpawnDelaySec[i] = initialScatter
-                ? puff * 0.85f
-                : 0.9f * spawnIntervalScale;
+            // A sharp upward discharge with a narrow inward fan creates the
+            // characteristic cone-shaped plume as the pieces separate in flight.
+            vxDpPerSec[i] = direction * (105f + rng.nextFloat() * 90f)
+                + (rng.nextFloat() - 0.5f) * 60f;
+            vyDpPerSec[i] = -(610f + rng.nextFloat() * 50f);
+            // All particles belonging to a cannon share precisely the same
+            // launch delay on startup and on every subsequent volley.
+            particleSpawnDelaySec[i] = cannon * 1.1f * spawnIntervalScale;
             return;
         }
 
@@ -744,9 +744,9 @@ final class SeasonalOverlayView extends View {
                         resetParticle(i, false);
                         continue;
                     }
-                    // Strong upward deceleration brings each puff to an apex
-                    // near the top; very light gravity then lets it float down.
-                    vyDpPerSec[i] += (vyDpPerSec[i] < 0f ? 170f : 20f) * fallSpeedScale * dt;
+                    // The cannon blast rises quickly, decelerates into an
+                    // apex near the top edge, then descends as a slow confetti drift.
+                    vyDpPerSec[i] += (vyDpPerSec[i] < 0f ? 270f : 10f) * fallSpeedScale * dt;
                     vxDpPerSec[i] *= (1f - 0.012f * dt);
                     x[i] += (vxDpPerSec[i] * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
