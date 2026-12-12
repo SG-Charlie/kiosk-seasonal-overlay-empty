@@ -89,7 +89,7 @@ final class SeasonalOverlayView extends View {
     private float pileAttraction = 1f;
     private int snowStylePreset = 1;
     private int leavesPhysicsPreset = 0;
-    private float leavesFallScale = 1f, leavesWindScale = 1f, leavesStackScale = 1f;
+    private float leavesFallScale = 1f, leavesWindScale = 1f;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
     private boolean nightMode = false;
@@ -204,6 +204,7 @@ final class SeasonalOverlayView extends View {
         easterAngularVelocity[i] = 0f;
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
+        if (mode == SeasonMode.LEAVES) shapeVariant[i] = rng.nextInt(5);
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
             lifeSec[i] = 1f;
@@ -381,17 +382,15 @@ final class SeasonalOverlayView extends View {
         lifetimeScale = nextLife;
         postInvalidateOnAnimation();
     }
-    void setLeavesPhysics(int preset, float fallScale, float windScale, float stackScale) {
+    void setLeavesPhysics(int preset, float fallScale, float windScale) {
         int nextPreset = Math.max(0, Math.min(3, preset));
         float nextFall = Math.max(0.5f, Math.min(1.8f, fallScale));
         float nextWind = Math.max(0.1f, Math.min(2.5f, windScale));
-        float nextStack = Math.max(0.5f, Math.min(2.5f, stackScale));
         boolean changed = leavesPhysicsPreset != nextPreset || leavesFallScale != nextFall
-            || leavesWindScale != nextWind || leavesStackScale != nextStack;
+            || leavesWindScale != nextWind;
         leavesPhysicsPreset = nextPreset;
         leavesFallScale = nextFall;
         leavesWindScale = nextWind;
-        leavesStackScale = nextStack;
         if (changed && mode == SeasonMode.LEAVES) {
             for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
         }
@@ -620,7 +619,7 @@ final class SeasonalOverlayView extends View {
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
-                    if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
+                    if (mode == SeasonMode.SNOW && landingPileEnabled && !settled[i]) {
                         if (settleOnPile(i, w, h, mode == SeasonMode.SNOW ? 0.90f : 0.78f)) lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
                     } else if (y[i] > 1.06f) resetParticle(i, false);
                     if (!settled[i]) {
@@ -696,7 +695,7 @@ final class SeasonalOverlayView extends View {
         } else if (mode == SeasonMode.LEAVES) {
             float[] leafStacks = {1.35f, 2.0f, 1.65f, 2.8f};
             float[] leafReach = {0.82f, 1.0f, 0.92f, 1.12f};
-            stackMultiplier = leafStacks[leavesPhysicsPreset] * leavesStackScale;
+            stackMultiplier = leafStacks[leavesPhysicsPreset];
             horizontalReachScale = leafReach[leavesPhysicsPreset];
             verticalReachScale = leafReach[leavesPhysicsPreset] * 0.92f;
         }
@@ -937,33 +936,29 @@ final class SeasonalOverlayView extends View {
             case SNOW:
                 canvas.drawCircle(px, py, r, paint);
                 break;
-            case LEAVES:
-                ovalBounds.set(px - r * 1.5f, py - r * 0.8f,
-                            px + r * 1.5f, py + r * 0.8f);
+            case LEAVES: {
                 canvas.save();
-                canvas.rotate((float) Math.sin(timeSec * 1.1f + phase[idx]) * 24f, px, py);
-                canvas.drawOval(ovalBounds, paint);
-
-                // Central leaf vein and smaller side veins
-                int leafColor = paint.getColor();
-                accentPaint.setColor(Color.argb(
-                    Color.alpha(leafColor),
-                    Math.max(0, Color.red(leafColor) - 65),
-                    Math.max(0, Color.green(leafColor) - 45),
-                    Math.max(0, Color.blue(leafColor) - 35)
-                ));
-                accentPaint.setStrokeWidth(Math.max(1f, r * 0.07f));
-                accentPaint.setStyle(Paint.Style.STROKE);
-
-                canvas.drawLine(px - r * 1.15f, py, px + r * 1.15f, py, accentPaint);
-                canvas.drawLine(px - r * 0.25f, py, px - r * 0.65f, py - r * 0.42f, accentPaint);
-                canvas.drawLine(px + r * 0.2f, py, px + r * 0.65f, py - r * 0.42f, accentPaint);
-                canvas.drawLine(px - r * 0.25f, py, px - r * 0.65f, py + r * 0.42f, accentPaint);
-                canvas.drawLine(px + r * 0.2f, py, px + r * 0.65f, py + r * 0.42f, accentPaint);
-
-                accentPaint.setStyle(Paint.Style.FILL);
-                canvas.restore();
-                break;
+                canvas.rotate((float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f, px, py);
+                float hl = r * (1.45f + (shapeVariant[idx] % 2) * 0.18f), hw = r * (0.48f + (shapeVariant[idx] % 3) * 0.08f);
+                shapePath.reset(); shapePath.moveTo(px - hl, py);
+                if (shapeVariant[idx] == 0) {
+                    shapePath.quadTo(px - hl*.45f,py-hw*1.35f,px,py-hw); shapePath.quadTo(px+hl*.55f,py-hw*.72f,px+hl,py); shapePath.quadTo(px+hl*.55f,py+hw*.72f,px,py+hw); shapePath.quadTo(px-hl*.45f,py+hw*1.35f,px-hl,py);
+                } else if (shapeVariant[idx] == 1) {
+                    shapePath.cubicTo(px-hl*.55f,py-hw*1.7f,px+hl*.35f,py-hw*1.4f,px+hl,py); shapePath.cubicTo(px+hl*.35f,py+hw*1.4f,px-hl*.55f,py+hw*1.7f,px-hl,py);
+                } else if (shapeVariant[idx] == 2) {
+                    shapePath.quadTo(px-hl*.65f,py-hw*.75f,px-hl*.42f,py-hw*1.35f); shapePath.quadTo(px-hl*.1f,py-hw*.72f,px+hl*.15f,py-hw*1.3f); shapePath.quadTo(px+hl*.48f,py-hw*.65f,px+hl,py); shapePath.quadTo(px+hl*.48f,py+hw*.65f,px+hl*.15f,py+hw*1.3f); shapePath.quadTo(px-hl*.1f,py+hw*.72f,px-hl*.42f,py+hw*1.35f); shapePath.quadTo(px-hl*.65f,py+hw*.75f,px-hl,py);
+                } else if (shapeVariant[idx] == 3) {
+                    shapePath.cubicTo(px-hl*.45f,py-hw*1.45f,px+hl*.55f,py-hw*1.25f,px+hl,py); shapePath.cubicTo(px+hl*.55f,py+hw*1.25f,px-hl*.45f,py+hw*1.45f,px-hl,py);
+                } else {
+                    shapePath.quadTo(px-hl*.55f,py-hw*1.55f,px+hl*.15f,py-hw*.8f); shapePath.quadTo(px+hl*.72f,py-hw*.42f,px+hl,py); shapePath.quadTo(px+hl*.72f,py+hw*.42f,px+hl*.15f,py+hw*.8f); shapePath.quadTo(px-hl*.55f,py+hw*1.55f,px-hl,py);
+                }
+                shapePath.close(); canvas.drawPath(shapePath,paint);
+                int lc=paint.getColor(); accentPaint.setColor(Color.argb(Color.alpha(lc),Math.max(0,Color.red(lc)-58),Math.max(0,Color.green(lc)-42),Math.max(0,Color.blue(lc)-28)));
+                accentPaint.setStrokeWidth(Math.max(1.2f,r*.075f)); accentPaint.setStrokeCap(Paint.Cap.ROUND); accentPaint.setStyle(Paint.Style.STROKE);
+                canvas.drawLine(px-hl*.78f,py,px+hl*.78f,py,accentPaint);
+                for(int vein=0;vein<3;vein++){float t=-.45f+vein*.45f;float vx=px+t*hl;float side=(vein%2==0)?-1f:1f;canvas.drawLine(vx,py,vx+hl*.22f,py+side*hw*.62f,accentPaint);}
+                accentPaint.setStyle(Paint.Style.FILL); canvas.restore(); break;
+            }
             case HALLOWEEN:
                 drawHalloweenShape(canvas, idx, px, py, r, timeSec);
                 break;
