@@ -536,7 +536,7 @@ final class SeasonalOverlayView extends View {
                     vyDpPerSec[i] = Math.max(vyDpPerSec[i], 10f);
                     vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * 8f;
                 }
-                ageSec[i] += dt;
+                if (mode != SeasonMode.BIRTHDAY || i >= birthdayBalloonCount || y[i] <= 1.02f) ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
                     if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
                     if (!settled[i]) {
