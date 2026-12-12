@@ -506,7 +506,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
         float bScale = balloonSizeScale;
-        boolean pile = mode != SeasonalOverlayView.SeasonMode.LEAVES && Boolean.TRUE.equals(landingByMode.get(mode));
+        boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(mode));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
         int pumpkins = Math.min(400, halloweenPumpkins);
@@ -618,7 +618,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setSeasonMode(activeSeason);
                     view.setSizeScale(activeSizeScale);
                     view.setBalloonSizeScale(balloonSizeScale);
-                    view.setLandingPileEnabled(activeSeason != SeasonalOverlayView.SeasonMode.LEAVES && Boolean.TRUE.equals(landingByMode.get(activeSeason)));
+                    view.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setPileAttraction(snowPileAttraction);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(snowStylePreset);
