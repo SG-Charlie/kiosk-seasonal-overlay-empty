@@ -259,7 +259,7 @@ final class SeasonalOverlayView extends View {
         if (mode == SeasonMode.BIRTHDAY) {
             // Confetti launches from a randomly selected bottom corner,
             // aimed inward and upward like a small party cannon.
-            paletteIndex[i] = i % 7;
+            paletteIndex[i] = (i - birthdayBalloonCount) % 7;
             boolean fromLeft = rng.nextBoolean();
             x[i] = fromLeft ? 0.025f + rng.nextFloat() * 0.075f
                 : 0.90f + rng.nextFloat() * 0.075f;
