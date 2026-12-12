@@ -245,11 +245,18 @@ final class SeasonalOverlayView extends View {
         }
 
         x[i] = rng.nextFloat();
-        if (mode == SeasonMode.LEAVES && initialScatter) {
-            // Stratify the initial field vertically so every active leaf is visible
-            // immediately, rather than relying on random positions and hidden delays.
+        if ((mode == SeasonMode.LEAVES || mode == SeasonMode.SNOW) && initialScatter) {
+            // Stratify the initial field vertically so the first wave is evenly
+            // distributed instead of clustering inside the visible screen.
             int spreadCount = Math.max(1, activeParticleCount);
-            y[i] = -0.5f + ((i % spreadCount + rng.nextFloat()) / spreadCount) * 1.5f;
+            if (mode == SeasonMode.LEAVES) {
+                // Leaves span 150% of the screen, from half a screen above to the bottom.
+                y[i] = -0.5f + ((i % spreadCount + rng.nextFloat()) / spreadCount) * 1.5f;
+            } else {
+                // Snow spans 200% of the screen: half starts above the viewport
+                // and falls into view while the other half is already on-screen.
+                y[i] = -1.0f + ((i % spreadCount + rng.nextFloat()) / spreadCount) * 2.0f;
+            }
         } else {
             y[i] = initialScatter ? rng.nextFloat() : -0.06f;
         }
@@ -284,8 +291,11 @@ final class SeasonalOverlayView extends View {
             // The initial leaf field is already vertically distributed, so do not
             // hide particles behind startup timers. Keep staggered delays on respawn.
             particleSpawnDelaySec[i] = initialScatter ? 0f : rng.nextFloat() * 2f * spawnIntervalScale;
-        } else if (mode == SeasonMode.SNOW
-                || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
+        } else if (mode == SeasonMode.SNOW) {
+            // Show the full stratified initial wave immediately. Keep respawns
+            // staggered so flakes re-enter gradually from above the screen.
+            particleSpawnDelaySec[i] = initialScatter ? 0f : rng.nextFloat() * 2f * spawnIntervalScale;
+        } else if (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount) {
             particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN) {
@@ -315,8 +325,7 @@ final class SeasonalOverlayView extends View {
                 nextFireworkDelaySec[1] = 0.8f + rng.nextFloat() * 1.8f;
             }
             for (int i = 0; i < PARTICLE_COUNT; i++) {
-                // Use Snow's initial scatter for Leaves too: distribute the first
-                // wave vertically instead of releasing the whole field from above.
+                // Distribute Snow and Leaves vertically on their initial wave.
                 resetParticle(i, true);
             }
             postInvalidateOnAnimation();
@@ -343,8 +352,8 @@ final class SeasonalOverlayView extends View {
         int safe = Math.max(0, Math.min(PARTICLE_COUNT, count));
         if (activeParticleCount != safe) {
             activeParticleCount = safe;
-            if (mode == SeasonMode.LEAVES) {
-                // Rebuild the visible startup field using the final configured count.
+            if (mode == SeasonMode.LEAVES || mode == SeasonMode.SNOW) {
+                // Rebuild the startup field using the final configured count.
                 for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
             }
             postInvalidateOnAnimation();
