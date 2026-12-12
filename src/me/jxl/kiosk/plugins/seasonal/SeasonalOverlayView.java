@@ -268,16 +268,10 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
-        if (mode == SeasonMode.LEAVES) {
-            if (leavesInitialising && i < activeParticleCount) {
-                // Stagger the first wave over almost one full fall cycle so leaves
-                // enter at a steady rate instead of arriving as one initial burst.
-                float spawnProgress = i / (float)Math.max(1, activeParticleCount);
-                particleSpawnDelaySec[i] = spawnProgress * Math.max(8f, lifeSec[i] * 0.75f);
-            } else {
-                particleSpawnDelaySec[i] = rng.nextFloat() * 2f * spawnIntervalScale;
-            }
-        } else if (mode == SeasonMode.SNOW || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
+        if (mode == SeasonMode.LEAVES || mode == SeasonMode.SNOW
+                || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
+            // Snow and Leaves share the same startup schedule: particles begin
+            // distributed through the viewport, then respawn above it in waves.
             particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN) {
@@ -306,11 +300,11 @@ final class SeasonalOverlayView extends View {
                 fireworkTimerSec[1] = 0f;
                 nextFireworkDelaySec[1] = 0.8f + rng.nextFloat() * 1.8f;
             }
-            leavesInitialising = nextMode == SeasonMode.LEAVES;
             for (int i = 0; i < PARTICLE_COUNT; i++) {
-                resetParticle(i, nextMode != SeasonMode.LEAVES);
+                // Use Snow's initial scatter for Leaves too: distribute the first
+                // wave vertically instead of releasing the whole field from above.
+                resetParticle(i, true);
             }
-            leavesInitialising = false;
             postInvalidateOnAnimation();
         }
     }
@@ -637,7 +631,7 @@ final class SeasonalOverlayView extends View {
                             ? settleOnBottomScatter(i, w, h, timeSec)
                             : settleOnPile(i, w, h, 0.90f);
                         if (landed) lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
-                    } else if (y[i] > 1.06f) resetParticle(i, false);
+                    } else if (y[i] > (mode == SeasonMode.LEAVES ? 1.20f : 1.06f)) resetParticle(i, false);
                     if (!settled[i]) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
                         else if (x[i] > 1.06f) x[i] = -0.06f;
