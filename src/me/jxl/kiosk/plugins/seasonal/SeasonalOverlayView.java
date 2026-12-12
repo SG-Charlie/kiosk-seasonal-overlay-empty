@@ -81,6 +81,7 @@ final class SeasonalOverlayView extends View {
     private float sizeScale = 1.0f;
     private float balloonSizeScale = 1.0f;
     private boolean landingPileEnabled = false;
+    private boolean leavesInitialising = false;
     private int activeParticleCount = 140;
     private int halloweenPumpkinCount = 56, halloweenBatCount = 42, halloweenGhostCount = 42;
     private int birthdayBalloonCount = 35, birthdayConfettiCount = 105;
@@ -267,7 +268,16 @@ final class SeasonalOverlayView extends View {
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
-        if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
+        if (mode == SeasonMode.LEAVES) {
+            if (leavesInitialising && i < activeParticleCount) {
+                // Stagger the first wave over almost one full fall cycle so leaves
+                // enter at a steady rate instead of arriving as one initial burst.
+                float spawnProgress = i / (float)Math.max(1, activeParticleCount);
+                particleSpawnDelaySec[i] = spawnProgress * Math.max(8f, lifeSec[i] * 0.75f);
+            } else {
+                particleSpawnDelaySec[i] = rng.nextFloat() * 2f * spawnIntervalScale;
+            }
+        } else if (mode == SeasonMode.SNOW || (mode == SeasonMode.BIRTHDAY && i >= birthdayBalloonCount)) {
             particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 5f : rng.nextFloat() * 2f) * spawnIntervalScale;
         }
         if (mode == SeasonMode.HALLOWEEN) {
@@ -296,9 +306,11 @@ final class SeasonalOverlayView extends View {
                 fireworkTimerSec[1] = 0f;
                 nextFireworkDelaySec[1] = 0.8f + rng.nextFloat() * 1.8f;
             }
+            leavesInitialising = nextMode == SeasonMode.LEAVES;
             for (int i = 0; i < PARTICLE_COUNT; i++) {
                 resetParticle(i, nextMode != SeasonMode.LEAVES);
             }
+            leavesInitialising = false;
             postInvalidateOnAnimation();
         }
     }
