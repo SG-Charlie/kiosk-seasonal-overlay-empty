@@ -74,6 +74,7 @@ final class SeasonalOverlayView extends View {
     private final boolean[] leafDeparting = new boolean[PARTICLE_COUNT];
     private final boolean[] leafInitialScatter = new boolean[PARTICLE_COUNT];
     private final boolean[] balloonPopping = new boolean[PARTICLE_COUNT];
+    private final boolean[] balloonWaitForTop = new boolean[PARTICLE_COUNT];
     private final float[] balloonPopAgeSec = new float[PARTICLE_COUNT];
     // Marks the first vertically distributed wave so its landing times are
     // phase-staggered across the configured lifetime instead of synchronising.
@@ -206,6 +207,7 @@ final class SeasonalOverlayView extends View {
         leafDeparting[i] = false;
         leafInitialScatter[i] = mode == SeasonMode.LEAVES && initialScatter;
         balloonPopping[i] = false;
+        balloonWaitForTop[i] = false;
         balloonPopAgeSec[i] = 0f;
         supportIndex[i] = -2;
         settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
@@ -250,6 +252,7 @@ final class SeasonalOverlayView extends View {
             }
             particleSpawnDelaySec[i] = initialScatter ? 0f : (0.8f + rng.nextFloat() * 3.8f) * spawnIntervalScale;
             ageSec[i] = 0f;
+            balloonWaitForTop[i] = initialScatter;
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f)) * lifetimeScale;
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
             vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
@@ -537,7 +540,8 @@ final class SeasonalOverlayView extends View {
                     vyDpPerSec[i] = Math.max(vyDpPerSec[i], 10f);
                     vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * 8f;
                 }
-                if (mode != SeasonMode.BIRTHDAY || i >= birthdayBalloonCount || y[i] <= 1.02f) ageSec[i] += dt;
+                if (mode != SeasonMode.BIRTHDAY || i >= birthdayBalloonCount
+                        || (!balloonWaitForTop[i] && y[i] <= 1.02f)) ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
                     if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
                     if (!settled[i]) {
@@ -607,12 +611,17 @@ final class SeasonalOverlayView extends View {
                             // Place the balloon so its upper curve just meets the top edge.
                             float topRestY = (effectiveRadiusPx(i) * 1.08f) / Math.max(1f, h);
                             if (y[i] <= topRestY) {
+                                balloonWaitForTop[i] = false;
                                 settled[i] = true;
                                 y[i] = topRestY;
                                 vyDpPerSec[i] = 0f;
                                 vxDpPerSec[i] *= 0.12f;
                             }
-                        } else if (y[i] < -0.18f) {
+                        } else if (y[i] <= 0f) {
+                            // The initial wave gets its full ascent before its pop timer starts.
+                            balloonWaitForTop[i] = false;
+                        }
+                        if (!balloonTopGatherEnabled && y[i] < -0.18f) {
                             // With gathering disabled, let balloons leave naturally;
                             // popping remains controlled by their configured lifetime.
                             resetParticle(i, false);
