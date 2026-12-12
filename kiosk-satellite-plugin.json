@@ -140,21 +140,6 @@
       }
     },
     {
-      "key": "leavesSizeScale",
-      "title": "Particle size",
-      "type": "number",
-      "default": 1,
-      "group": "Overlay controls",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Leaves"
-      },
-      "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "description": "Particle size multiplier."
-    },
-    {
       "key": "halloweenSizeScale",
       "title": "Particle size",
       "type": "number",
