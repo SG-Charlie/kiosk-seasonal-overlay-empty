@@ -626,12 +626,15 @@ final class SeasonalOverlayView extends View {
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
-                    if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
-                        boolean landed = mode == SeasonMode.LEAVES
-                            ? settleOnBottomScatter(i, w, h, timeSec)
-                            : settleOnPile(i, w, h, 0.90f);
-                        if (landed) lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
-                    } else if (y[i] > (mode == SeasonMode.LEAVES ? 1.20f : 1.06f)) resetParticle(i, false);
+                    if (mode == SeasonMode.SNOW && landingPileEnabled && !settled[i]) {
+                        if (settleOnPile(i, w, h, 0.90f)) {
+                            lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
+                        }
+                    } else if (y[i] > (mode == SeasonMode.LEAVES ? 1.20f : 1.06f)) {
+                        // Leaves pass below the viewport before respawning, avoiding
+                        // a visible hard-edge disappearance at the bottom of the screen.
+                        resetParticle(i, false);
+                    }
                     if (!settled[i]) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
                         else if (x[i] > 1.06f) x[i] = -0.06f;
