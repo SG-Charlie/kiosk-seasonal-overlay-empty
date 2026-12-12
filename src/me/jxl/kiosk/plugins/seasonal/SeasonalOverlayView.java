@@ -466,6 +466,16 @@ final class SeasonalOverlayView extends View {
     void setBalloonTopGatherEnabled(boolean enabled) {
         if (this.balloonTopGatherEnabled != enabled) {
             this.balloonTopGatherEnabled = enabled;
+            if (!enabled && mode == SeasonMode.BIRTHDAY) {
+                // Turning gathering off releases balloons that were resting at the top.
+                for (int i = 0; i < Math.min(activeParticleCount, birthdayBalloonCount); i++) {
+                    if (settled[i]) {
+                        settled[i] = false;
+                        vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
+                        vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
+                    }
+                }
+            }
             postInvalidateOnAnimation();
         }
     }
