@@ -1325,7 +1325,7 @@ final class SeasonalOverlayView extends View {
                 if (slot == 2) return Color.rgb(188, 216, 255);
                 return Color.rgb(255, 238, 165);
             case BIRTHDAY:
-                switch (Math.floorMod(slot, 7)) {
+                switch (slot % 7) {
                     case 0: return Color.rgb(238, 45, 55);   // red
                     case 1: return Color.rgb(255, 132, 35);  // orange
                     case 2: return Color.rgb(255, 224, 45);  // yellow
