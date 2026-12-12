@@ -95,7 +95,7 @@ final class SeasonalOverlayView extends View {
     private float fallSpeedScale = 1f, driftSpeedScale = 1f, spawnIntervalScale = 1f, lifetimeScale = 1f;
     private float pileAttraction = 1f;
     private int snowStylePreset = 1;
-    private int leavesPhysicsPreset = 0;
+    private boolean leafBoundaryInteraction = true;
     private float leavesFallScale = 1f, leavesWindScale = 1f;
     private boolean balloonTopGatherEnabled = false;
     private float balloonPopAfterSec = 18f;
@@ -266,10 +266,8 @@ final class SeasonalOverlayView extends View {
             else if (snowStylePreset == 2) { baseFall *= 0.68f; baseDrift *= 0.72f; }
             else { baseFall *= 1.35f; baseDrift *= 1.8f; }
         } else if (mode == SeasonMode.LEAVES) {
-            float[] leafFall = {0.75f, 0.82f, 0.95f, 1.25f};
-            float[] leafDrift = {0.80f, 1.15f, 1.65f, 0.72f};
-            baseFall *= leafFall[leavesPhysicsPreset] * leavesFallScale;
-            baseDrift *= leafDrift[leavesPhysicsPreset] * leavesWindScale;
+            baseFall *= 0.82f * leavesFallScale;
+            baseDrift *= 1.15f * leavesWindScale;
         } else if (mode == SeasonMode.HALLOWEEN) {
             baseFall *= 1.15f;
             baseDrift *= 1.35f;
@@ -409,19 +407,26 @@ final class SeasonalOverlayView extends View {
         lifetimeScale = nextLife;
         postInvalidateOnAnimation();
     }
-    void setLeavesPhysics(int preset, float fallScale, float windScale) {
-        int nextPreset = Math.max(0, Math.min(3, preset));
-        float nextFall = Math.max(0.5f, Math.min(1.8f, fallScale));
-        float nextWind = Math.max(0.1f, Math.min(2.5f, windScale));
-        boolean changed = leavesPhysicsPreset != nextPreset || leavesFallScale != nextFall
-            || leavesWindScale != nextWind;
-        leavesPhysicsPreset = nextPreset;
-        leavesFallScale = nextFall;
-        leavesWindScale = nextWind;
-        if (changed && mode == SeasonMode.LEAVES) {
-            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
-        }
+    void setLeavesPhysics() {
+        leavesFallScale = 1f;
+        leavesWindScale = 1f;
         postInvalidateOnAnimation();
+    }
+
+    void setLeafBoundaryInteraction(boolean enabled) {
+        if (leafBoundaryInteraction != enabled) {
+            leafBoundaryInteraction = enabled;
+            if (!enabled && mode == SeasonMode.LEAVES) {
+                for (int i = 0; i < activeParticleCount; i++) {
+                    if (settled[i]) {
+                        settled[i] = false;
+                        leafDeparting[i] = false;
+                        supportIndex[i] = -2;
+                    }
+                }
+            }
+            postInvalidateOnAnimation();
+        }
     }
 
     void setSnowStylePreset(int preset) {
@@ -633,16 +638,16 @@ final class SeasonalOverlayView extends View {
                         settledLeafAngleDeg[i] += (vxDpPerSec[i] >= 0f ? 1f : -1f)
                             * (105f + Math.abs(vxDpPerSec[i]) * 0.7f) * dt;
                     } else {
-                        float[] windAmplitude = {10f, 34f, 58f, 18f};
-                        float[] gustRate = {0.32f, 0.62f, 1.05f, 0.42f};
-                        float[] turbulence = {4f, 12f, 24f, 6f};
-                        float broadGust = (float)Math.sin(timeSec * gustRate[leavesPhysicsPreset] + phase[i] * 0.22f);
-                        float localGust = (float)Math.sin(timeSec * (gustRate[leavesPhysicsPreset] * 2.8f) + phase[i] * 1.7f);
+                        float windAmplitude = 34f;
+                        float gustRate = 0.62f;
+                        float turbulence = 12f;
+                        float broadGust = (float)Math.sin(timeSec * gustRate + phase[i] * 0.22f);
+                        float localGust = (float)Math.sin(timeSec * (gustRate * 2.8f) + phase[i] * 1.7f);
                         float flutter = (float)Math.sin(timeSec * 2.1f + phase[i] * 1.4f);
-                        float windTarget = (broadGust * windAmplitude[leavesPhysicsPreset]
-                            + localGust * turbulence[leavesPhysicsPreset]) * leavesWindScale;
+                        float windTarget = (broadGust * windAmplitude
+                            + localGust * turbulence) * leavesWindScale;
                         vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * 0.9f);
-                        x[i] += ((vxDpPerSec[i] + flutter * turbulence[leavesPhysicsPreset] * 0.35f) * density * dt) / w;
+                        x[i] += ((vxDpPerSec[i] + flutter * turbulence * 0.35f) * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * 0.8f * density * dt) / h;
                     }
                 } else if (mode == SeasonMode.SNOW) {
@@ -666,7 +671,7 @@ final class SeasonalOverlayView extends View {
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 }
-                    if ((mode == SeasonMode.LEAVES || (mode == SeasonMode.SNOW && landingPileEnabled))
+                    if (((mode == SeasonMode.LEAVES && leafBoundaryInteraction) || (mode == SeasonMode.SNOW && landingPileEnabled))
                             && !settled[i] && !leafDeparting[i]) {
                         boolean landed = mode == SeasonMode.LEAVES
                             ? settleOnBottomScatter(i, w, h, timeSec)
@@ -767,11 +772,9 @@ final class SeasonalOverlayView extends View {
             else if (snowStylePreset == 2) { stackMultiplier = 3.0f; horizontalReachScale = 1.12f; verticalReachScale = 1.08f; }
             else if (snowStylePreset == 3) { stackMultiplier = 1.8f; horizontalReachScale = 1.05f; verticalReachScale = 0.90f; }
         } else if (mode == SeasonMode.LEAVES) {
-            float[] leafStacks = {1.35f, 2.0f, 1.65f, 2.8f};
-            float[] leafReach = {0.82f, 1.0f, 0.92f, 1.12f};
-            stackMultiplier = leafStacks[leavesPhysicsPreset];
-            horizontalReachScale = leafReach[leavesPhysicsPreset];
-            verticalReachScale = leafReach[leavesPhysicsPreset] * 0.92f;
+            stackMultiplier = 2.0f;
+            horizontalReachScale = 1.0f;
+            verticalReachScale = 0.92f;
         }
         float maxStackHeightPx = Math.min(h * 0.95f, particleHeightPx * stackMultiplier);
         float stackTopY = 1f - maxStackHeightPx / Math.max(1f, h);
