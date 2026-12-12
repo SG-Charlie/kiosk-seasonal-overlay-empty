@@ -48,6 +48,8 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile int fireworksQuality = 0;
     private volatile int snowStylePreset = 1;
     private volatile int snowQualityPreset = 0;
+    private volatile int leavesPhysicsPreset = 0;
+    private volatile float leavesFallSpeedScale = 1f, leavesWindStrength = 1f, leavesStackHeightScale = 1f;
     private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
@@ -156,6 +158,11 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             snowPileAttraction = 0.05f;
             leavesPileAttraction = readFloat(settings, "leavesPileAttractionScale", 0.05f, 0.01f, 0.09f);
+            Object leafPreset = settings.get("leavesPhysicsPreset");
+            leavesPhysicsPreset = leafPreset instanceof String ? ("Crosswind".equals(leafPreset) ? 1 : ("Whirling Gusts".equals(leafPreset) ? 2 : ("Heavy Leaf Fall".equals(leafPreset) ? 3 : 0))) : 0;
+            leavesFallSpeedScale = readFloat(settings, "leavesFallSpeedScale", 1f, 0.5f, 1.8f);
+            leavesWindStrength = readFloat(settings, "leavesWindStrength", 1f, 0.1f, 2.5f);
+            leavesStackHeightScale = readFloat(settings, "leavesStackHeightScale", 1f, 0.5f, 2.5f);
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
             halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
@@ -524,6 +531,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 view.setBalloonSizeScale(bScale);
                 view.setLandingPileEnabled(pile);
                 view.setPileAttraction(pileAttraction);
+                if (mode == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
                 if (mode == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(selectedSnowStyle);
                 view.setParticleCount(count);
                 if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
@@ -614,6 +622,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setBalloonSizeScale(balloonSizeScale);
                     view.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                     view.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
+                    if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) view.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(snowStylePreset);
                     view.setParticleCount(particleCountFor(activeSeason));
                     if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(particleCountFor(activeSeason)); view.setFireworksQuality(fireworksQuality); }
@@ -637,6 +646,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setBalloonSizeScale(balloonSizeScale);
                         sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setPileAttraction(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES ? leavesPileAttraction : snowPileAttraction);
+                        if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) sv.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength, leavesStackHeightScale);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) sv.setSnowStylePreset(snowStylePreset);
                         sv.setParticleCount(particleCountFor(activeSeason));
                         if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { sv.setSparkCount(particleCountFor(activeSeason)); sv.setFireworksQuality(fireworksQuality); }
