@@ -161,6 +161,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             leavesPhysicsPreset = leafPreset instanceof String ? ("Crosswind".equals(leafPreset) ? 1 : ("Whirling Gusts".equals(leafPreset) ? 2 : ("Heavy Leaf Fall".equals(leafPreset) ? 3 : 0))) : 0;
             leavesFallSpeedScale = readFloat(settings, "leavesFallSpeedScale", 1f, 0.5f, 1.8f);
             leavesWindStrength = readFloat(settings, "leavesWindStrength", 1f, 0.1f, 2.5f);
+            spawnIntervals.put(SeasonalOverlayView.SeasonMode.LEAVES, readFloat(settings, "leavesSpawnInterval", 1f, 0.25f, 5f));
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
             halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
@@ -518,7 +519,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float bals = birthdayBalloonScale, cs = birthdayConfettiScale;
         float fall = fallSpeeds.getOrDefault(mode, 1f);
         float drift = driftSpeeds.getOrDefault(mode, 1f);
-        float spawn = Boolean.TRUE.equals(advancedEnabledByMode.get(mode)) ? spawnIntervals.getOrDefault(mode, 1f) : 1f;
+        float spawn = (mode == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(advancedEnabledByMode.get(mode))) ? spawnIntervals.getOrDefault(mode, 1f) : 1f;
         float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = snowPileAttraction;
         int selectedSnowStyle = snowStylePreset;
@@ -629,7 +630,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                    view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason)) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
+                    view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason))) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                     view.setNightAppearance(nightMode, nightTint);
                     activeView = view;
                     return view;
