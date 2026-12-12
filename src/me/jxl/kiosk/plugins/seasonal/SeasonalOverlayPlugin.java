@@ -654,7 +654,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
                         sv.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                         sv.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
-                        sv.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason)) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
+                        sv.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason))) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
                         sv.setNightAppearance(nightMode, nightTint);
                     }
                 }
