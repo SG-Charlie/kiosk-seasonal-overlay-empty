@@ -296,7 +296,7 @@ final class SeasonalOverlayView extends View {
                 nextFireworkDelaySec[1] = 0.8f + rng.nextFloat() * 1.8f;
             }
             for (int i = 0; i < PARTICLE_COUNT; i++) {
-                resetParticle(i, true);
+                resetParticle(i, nextMode != SeasonMode.LEAVES);
             }
             postInvalidateOnAnimation();
         }
@@ -392,7 +392,7 @@ final class SeasonalOverlayView extends View {
         leavesFallScale = nextFall;
         leavesWindScale = nextWind;
         if (changed && mode == SeasonMode.LEAVES) {
-            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, false);
         }
         postInvalidateOnAnimation();
     }
@@ -448,7 +448,7 @@ final class SeasonalOverlayView extends View {
         float timeSec = now / 1000f;
         float dimFactor = nightMode ? 0.55f : 1.0f;
 
-        if (landingPileEnabled && (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES)) {
+        if (landingPileEnabled && mode == SeasonMode.SNOW) {
             drawLandingStrip(canvas, w, h, dimFactor);
         }
 
@@ -941,7 +941,8 @@ final class SeasonalOverlayView extends View {
                 break;
             case LEAVES: {
                 canvas.save();
-                canvas.rotate((float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f, px, py);
+                float leafAngle = settled[idx] ? phase[idx] * 57f : (float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f;
+                canvas.rotate(leafAngle, px, py);
                 float hl = r * (1.45f + (shapeVariant[idx] % 2) * 0.18f), hw = r * (0.48f + (shapeVariant[idx] % 3) * 0.08f);
                 shapePath.reset(); shapePath.moveTo(px - hl, py);
                 if (shapeVariant[idx] == 0) {
