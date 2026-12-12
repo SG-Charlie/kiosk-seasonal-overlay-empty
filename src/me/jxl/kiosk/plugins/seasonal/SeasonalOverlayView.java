@@ -73,6 +73,7 @@ final class SeasonalOverlayView extends View {
     private final int[] supportIndex = new int[PARTICLE_COUNT];
     private final float[] settledBobPhase = new float[PARTICLE_COUNT];
     private final float[] particleSpawnDelaySec = new float[PARTICLE_COUNT];
+    private final float[] settledLeafAngleDeg = new float[PARTICLE_COUNT];
 
     private float density = 1f;
     private long lastDrawMs = 0L;
@@ -204,7 +205,7 @@ final class SeasonalOverlayView extends View {
         easterAngularVelocity[i] = 0f;
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
-        if (mode == SeasonMode.LEAVES) shapeVariant[i] = rng.nextInt(5);
+        if (mode == SeasonMode.LEAVES) { shapeVariant[i] = rng.nextInt(5); settledLeafAngleDeg[i] = 0f; }
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
             lifeSec[i] = 1f;
@@ -621,7 +622,7 @@ final class SeasonalOverlayView extends View {
                 }
                     if ((mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) && landingPileEnabled && !settled[i]) {
                         boolean landed = mode == SeasonMode.LEAVES
-                            ? settleOnBottomScatter(i, w, h)
+                            ? settleOnBottomScatter(i, w, h, timeSec)
                             : settleOnPile(i, w, h, 0.90f);
                         if (landed) lifeSec[i] = ageSec[i] + (8f + rng.nextFloat() * 12f) * lifetimeScale;
                     } else if (y[i] > 1.06f) resetParticle(i, false);
@@ -657,16 +658,18 @@ final class SeasonalOverlayView extends View {
         else postInvalidateDelayed(delay);
     }
 
-    private boolean settleOnBottomScatter(int index, int w, int h) {
+    private boolean settleOnBottomScatter(int index, int w, int h, float timeSec) {
         float radius = effectiveRadiusPx(index);
         float rx = radius / Math.max(1f, w);
         float ry = radius / Math.max(1f, h);
         if (y[index] < 1f - ry * 1.05f) return false;
 
-        // Decorative ground pile: deliberately avoid particle-to-particle support.
-        // A small per-particle offset gives a loose, irregular edge without towers.
-        x[index] = Math.max(rx, Math.min(1f - rx, x[index] + (rng.nextFloat() - 0.5f) * 0.045f));
-        y[index] = 1f - ry - rng.nextFloat() * Math.min(0.006f, ry * 0.35f);
+        // Preserve the exact horizontal landing point and the leaf's in-flight angle.
+        // Only clamp vertically to the ground contact point; do not scatter on impact.
+        x[index] = Math.max(rx, Math.min(1f - rx, x[index]));
+        y[index] = 1f - ry;
+        settledLeafAngleDeg[index] = (float)Math.sin(timeSec * 1.1f + phase[index]) * 38f
+            + (float)Math.sin(timeSec * 2.2f + phase[index]) * 13f;
         vyDpPerSec[index] = 0f;
         vxDpPerSec[index] = 0f;
         settled[index] = true;
@@ -941,7 +944,7 @@ final class SeasonalOverlayView extends View {
                 break;
             case LEAVES: {
                 canvas.save();
-                float leafAngle = settled[idx] ? phase[idx] * 57f : (float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f;
+                float leafAngle = settled[idx] ? settledLeafAngleDeg[idx] : (float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f;
                 canvas.rotate(leafAngle, px, py);
                 float hl = r * (1.45f + (shapeVariant[idx] % 2) * 0.18f), hw = r * (0.48f + (shapeVariant[idx] % 3) * 0.08f);
                 shapePath.reset(); shapePath.moveTo(px - hl, py);
