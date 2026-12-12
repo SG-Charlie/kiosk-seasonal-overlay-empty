@@ -274,8 +274,8 @@ final class SeasonalOverlayView extends View {
             float direction = fromLeft ? 1f : -1f;
             // A sharp upward discharge with a narrow inward fan creates the
             // characteristic cone-shaped plume as the pieces separate in flight.
-            vxDpPerSec[i] = direction * (105f + rng.nextFloat() * 90f)
-                + (rng.nextFloat() - 0.5f) * 60f;
+            vxDpPerSec[i] = direction * (45f + rng.nextFloat() * 45f)
+                + (rng.nextFloat() - 0.5f) * 24f;
             vyDpPerSec[i] = -(610f + rng.nextFloat() * 50f);
             // All particles belonging to a cannon share precisely the same
             // launch delay on startup and on every subsequent volley.
@@ -744,12 +744,22 @@ final class SeasonalOverlayView extends View {
                         resetParticle(i, false);
                         continue;
                     }
-                    // The cannon blast rises quickly, decelerates into an
-                    // apex near the top edge, then descends as a slow confetti drift.
-                    vyDpPerSec[i] += (vyDpPerSec[i] < 0f ? 270f : 10f) * fallSpeedScale * dt;
-                    vxDpPerSec[i] *= (1f - 0.012f * dt);
+                    // Preserve the fast vertical blast, but let drag quickly
+                    // bleed off sideways momentum. Once the plume reaches its apex,
+                    // very light gravity gives each paper piece a long, slow flutter.
+                    vyDpPerSec[i] += (vyDpPerSec[i] < 0f ? 270f : 3.2f) * fallSpeedScale * dt;
+                    vxDpPerSec[i] *= (1f - 0.85f * dt);
                     x[i] += (vxDpPerSec[i] * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
+                    // Confetti must remain inside the display; reflect gently at
+                    // either edge instead of wrapping across to the opposite side.
+                    if (x[i] < 0.015f) {
+                        x[i] = 0.015f;
+                        if (vxDpPerSec[i] < 0f) vxDpPerSec[i] = -vxDpPerSec[i] * 0.22f;
+                    } else if (x[i] > 0.985f) {
+                        x[i] = 0.985f;
+                        if (vxDpPerSec[i] > 0f) vxDpPerSec[i] = -vxDpPerSec[i] * 0.22f;
+                    }
                 } else {
                     float swayWave = (float) Math.cos(timeSec * 1.7f + phase[i]);
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
@@ -778,7 +788,7 @@ final class SeasonalOverlayView extends View {
                         // Departing leaves clear the bottom edge before respawning.
                         resetParticle(i, false);
                     }
-                    if (!settled[i]) {
+                    if (!settled[i] && mode != SeasonMode.BIRTHDAY) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
                         else if (x[i] > 1.06f) x[i] = -0.06f;
                     }
