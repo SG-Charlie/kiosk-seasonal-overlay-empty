@@ -257,22 +257,28 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.BIRTHDAY) {
-            // Confetti launches from a randomly selected bottom corner,
-            // aimed inward and upward like a small party cannon.
+            // Confetti fires in compact puffs. Each eight-piece group uses a
+            // successive launch lane from left to right, then cycles around.
             paletteIndex[i] = (i - birthdayBalloonCount) % 7;
-            boolean fromLeft = rng.nextBoolean();
-            x[i] = fromLeft ? 0.025f + rng.nextFloat() * 0.075f
-                : 0.90f + rng.nextFloat() * 0.075f;
-            y[i] = 0.91f + rng.nextFloat() * 0.10f;
+            int confettiSlot = Math.max(0, i - birthdayBalloonCount);
+            int puff = confettiSlot / 8;
+            int lane = puff % 4;
+            float[] launchLanes = new float[] {0.055f, 0.34f, 0.66f, 0.945f};
+            x[i] = Math.max(0.025f, Math.min(0.975f,
+                launchLanes[lane] + (rng.nextFloat() - 0.5f) * 0.075f));
+            y[i] = 0.91f + rng.nextFloat() * 0.075f;
             ageSec[i] = 0f;
-            lifeSec[i] = (4.8f + rng.nextFloat() * 2.2f) * lifetimeScale;
-            float launchSpeed = 85f + rng.nextFloat() * 100f;
-            vxDpPerSec[i] = (fromLeft ? 1f : -1f) * launchSpeed
-                + (rng.nextFloat() - 0.5f) * 45f;
-            vyDpPerSec[i] = -(235f + rng.nextFloat() * 125f);
+            lifeSec[i] = (10f + rng.nextFloat() * 4f) * lifetimeScale;
+            float direction = lane < 2 ? 1f : -1f;
+            float horizontalSpread = 45f + rng.nextFloat() * 115f;
+            vxDpPerSec[i] = direction * horizontalSpread
+                + (rng.nextFloat() - 0.5f) * 100f;
+            // A softer, longer arc keeps the confetti floating in view.
+            vyDpPerSec[i] = -(155f + rng.nextFloat() * 75f);
+            float puffDelay = (puff % 4) * 0.42f;
             particleSpawnDelaySec[i] = initialScatter
-                ? rng.nextFloat() * 1.8f
-                : (0.25f + rng.nextFloat() * 1.25f) * spawnIntervalScale;
+                ? puffDelay + rng.nextFloat() * 0.10f
+                : (0.35f + rng.nextFloat() * 0.85f) * spawnIntervalScale;
             return;
         }
 
@@ -737,10 +743,9 @@ final class SeasonalOverlayView extends View {
                         resetParticle(i, false);
                         continue;
                     }
-                    // Confetti rises on its initial impulse, slows at its apex,
-                    // then tumbles back down under gravity.
-                    vyDpPerSec[i] += 112f * fallSpeedScale * dt;
-                    vxDpPerSec[i] *= (1f - 0.10f * dt);
+                    // Confetti rises in a broad, slow arc, then floats back down.
+                    vyDpPerSec[i] += 34f * fallSpeedScale * dt;
+                    vxDpPerSec[i] *= (1f - 0.035f * dt);
                     x[i] += (vxDpPerSec[i] * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 } else {
