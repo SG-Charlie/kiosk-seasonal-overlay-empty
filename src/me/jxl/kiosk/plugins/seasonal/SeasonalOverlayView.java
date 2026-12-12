@@ -239,8 +239,15 @@ final class SeasonalOverlayView extends View {
 
         if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
             x[i] = rng.nextFloat();
-            y[i] = initialScatter ? rng.nextFloat() : 1.12f;
-            particleSpawnDelaySec[i] = (initialScatter ? rng.nextFloat() * 14f : 0.8f + rng.nextFloat() * 3.8f) * spawnIntervalScale;
+            if (initialScatter) {
+                // Start every balloon below the viewport, distributed across
+                // two full screen-heights so they drift into view gradually.
+                int balloonCount = Math.max(1, birthdayBalloonCount);
+                y[i] = 1.02f + ((i % balloonCount + rng.nextFloat()) / balloonCount) * 2.0f;
+            } else {
+                y[i] = 1.12f;
+            }
+            particleSpawnDelaySec[i] = initialScatter ? 0f : (0.8f + rng.nextFloat() * 3.8f) * spawnIntervalScale;
             ageSec[i] = 0f;
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f)) * lifetimeScale;
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
@@ -582,11 +589,11 @@ final class SeasonalOverlayView extends View {
                 } else if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
                     if (balloonPopping[i]) {
                         balloonPopAgeSec[i] += dt;
-                        if (balloonPopAgeSec[i] >= 0.38f) {
+                        if (balloonPopAgeSec[i] >= 0.20f) {
                             resetParticle(i, false);
                             continue;
                         }
-                    } else if (balloonPopAfterSec > 0f && ageSec[i] >= lifeSec[i]) {
+                    } else if (balloonPopAfterSec > 0f && y[i] <= 1.02f && ageSec[i] >= lifeSec[i]) {
                         // Fade and slightly expand before respawning rather than vanishing.
                         balloonPopping[i] = true;
                         balloonPopAgeSec[i] = 0f;
@@ -1084,12 +1091,17 @@ final class SeasonalOverlayView extends View {
             case BIRTHDAY:
                 if (idx < birthdayBalloonCount) {
                     if (balloonPopping[idx]) {
-                        float popProgress = Math.min(1f, balloonPopAgeSec[idx] / 0.38f);
+                        float popProgress = Math.min(1f, balloonPopAgeSec[idx] / 0.20f);
                         int original = paint.getColor();
-                        int popAlpha = Math.max(0, Math.round(Color.alpha(original) * (1f - popProgress)));
+                        // A quick inward collapse reads more like a balloon pop.
+                        float popScale = Math.max(0.025f, 1f - popProgress * 0.975f);
+                        int popAlpha = Color.alpha(original);
+                        if (popProgress > 0.78f) {
+                            popAlpha = Math.round(popAlpha * (1f - (popProgress - 0.78f) / 0.22f));
+                        }
                         paint.setColor(Color.argb(popAlpha, Color.red(original), Color.green(original), Color.blue(original)));
                         canvas.save();
-                        canvas.scale(1f + popProgress * 0.14f, 1f + popProgress * 0.14f, px, py);
+                        canvas.scale(popScale, popScale, px, py);
                         drawBalloon(canvas, px, py, r);
                         canvas.restore();
                         paint.setColor(original);
@@ -1214,6 +1226,10 @@ final class SeasonalOverlayView extends View {
         shapePath.cubicTo(px + r * 0.91f, py + r * 0.10f, px + r * 0.22f, py + r * 0.72f, px, py + r * 0.92f);
         shapePath.close();
         canvas.drawPath(shapePath, paint);
+        // Keep the specular highlight clipped to the latex and draw it as a
+        // narrow curved streak that follows the balloon's rounded shoulder.
+        canvas.save();
+        canvas.clipPath(shapePath);
 
         // Small tied neck and knot.
         shapePath.reset();
@@ -1226,12 +1242,21 @@ final class SeasonalOverlayView extends View {
 
         // Soft curved reflection rather than a hard outline highlight.
         accentPaint.setStyle(Paint.Style.FILL);
-        accentPaint.setColor(Color.argb(Math.min(150, Math.round(bodyAlpha * 0.62f)), 255, 255, 255));
-        ovalBounds.set(px - r * 0.53f, py - r * 0.92f, px - r * 0.20f, py - r * 0.12f);
-        canvas.drawOval(ovalBounds, accentPaint);
-        accentPaint.setColor(Color.argb(Math.min(95, Math.round(bodyAlpha * 0.38f)), 255, 255, 255));
-        ovalBounds.set(px - r * 0.36f, py - r * 0.82f, px - r * 0.24f, py - r * 0.30f);
-        canvas.drawOval(ovalBounds, accentPaint);
+        accentPaint.setColor(Color.argb(Math.min(155, Math.round(bodyAlpha * 0.66f)), 255, 255, 255));
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeCap(Paint.Cap.ROUND);
+        accentPaint.setStrokeWidth(Math.max(1.4f, r * 0.13f));
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.57f, py - r * 0.12f);
+        shapePath.cubicTo(px - r * 0.64f, py - r * 0.48f, px - r * 0.51f, py - r * 0.91f, px - r * 0.20f, py - r * 1.02f);
+        canvas.drawPath(shapePath, accentPaint);
+        accentPaint.setColor(Color.argb(Math.min(90, Math.round(bodyAlpha * 0.36f)), 255, 255, 255));
+        accentPaint.setStrokeWidth(Math.max(0.8f, r * 0.065f));
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.39f, py - r * 0.22f);
+        shapePath.cubicTo(px - r * 0.44f, py - r * 0.52f, px - r * 0.34f, py - r * 0.77f, px - r * 0.13f, py - r * 0.88f);
+        canvas.drawPath(shapePath, accentPaint);
+        canvas.restore();
 
         // Fine latex crease near the lower body and a gently curved string.
         accentPaint.setColor(Color.argb(Math.min(105, Math.round(bodyAlpha * 0.42f)), 255, 255, 255));
