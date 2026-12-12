@@ -72,6 +72,9 @@ final class SeasonalOverlayView extends View {
 
     private final boolean[] settled = new boolean[PARTICLE_COUNT];
     private final boolean[] leafDeparting = new boolean[PARTICLE_COUNT];
+    private final boolean[] leafInitialScatter = new boolean[PARTICLE_COUNT];
+    // Marks the first vertically distributed wave so its landing times are
+    // phase-staggered across the configured lifetime instead of synchronising.
     private final int[] supportIndex = new int[PARTICLE_COUNT];
     private final float[] settledBobPhase = new float[PARTICLE_COUNT];
     private final float[] particleSpawnDelaySec = new float[PARTICLE_COUNT];
@@ -199,6 +202,7 @@ final class SeasonalOverlayView extends View {
         easterSettled[i] = false;
         settled[i] = false;
         leafDeparting[i] = false;
+        leafInitialScatter[i] = mode == SeasonMode.LEAVES && initialScatter;
         supportIndex[i] = -2;
         settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
         particleSpawnDelaySec[i] = 0f;
@@ -672,6 +676,13 @@ final class SeasonalOverlayView extends View {
                             // final 2.5-second drift off the bottom of the viewport.
                             float restingLifetime = Math.max(10f,
                                 (12f + rng.nextFloat() * 12f) * lifetimeScale);
+                            if (leafInitialScatter[i]) {
+                                // Spread the first wave across the full resting phase.
+                                // Early landers begin cycling again while later leaves
+                                // are still falling, preventing an empty upper band.
+                                restingLifetime = 3f + rng.nextFloat() * Math.max(0f, restingLifetime - 3f);
+                                leafInitialScatter[i] = false;
+                            }
                             lifeSec[i] = ageSec[i] + restingLifetime;
                         }
                     } else if (y[i] > (mode == SeasonMode.LEAVES ? 1.20f : 1.06f)) {
