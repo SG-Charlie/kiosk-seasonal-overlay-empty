@@ -642,7 +642,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         sv.setSeasonMode(activeSeason);
                         sv.setSizeScale(activeSizeScale);
                         sv.setBalloonSizeScale(balloonSizeScale);
-                        sv.setLandingPileEnabled(Boolean.TRUE.equals(landingByMode.get(activeSeason)));
+                        sv.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(activeSeason)));
                         sv.setPileAttraction(snowPileAttraction);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) sv.setLeavesPhysics(leavesPhysicsPreset, leavesFallSpeedScale, leavesWindStrength);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.SNOW) sv.setSnowStylePreset(snowStylePreset);
