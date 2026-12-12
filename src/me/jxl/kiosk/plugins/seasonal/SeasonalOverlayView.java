@@ -988,7 +988,7 @@ final class SeasonalOverlayView extends View {
                 break;
             case LEAVES: {
                 canvas.save();
-                float leafAngle = settled[idx] ? settledLeafAngleDeg[idx] : (float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f;
+                float leafAngle = (settled[idx] || leafDeparting[idx]) ? settledLeafAngleDeg[idx] : (float)Math.sin(timeSec * 1.1f + phase[idx]) * 38f + (float)Math.sin(timeSec * 2.2f + phase[idx]) * 13f;
                 canvas.rotate(leafAngle, px, py);
                 float hl = r * (1.45f + (shapeVariant[idx] % 2) * 0.18f), hw = r * (0.48f + (shapeVariant[idx] % 3) * 0.08f);
                 shapePath.reset(); shapePath.moveTo(px - hl, py);
