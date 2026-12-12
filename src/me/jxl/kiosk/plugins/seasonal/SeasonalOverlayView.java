@@ -249,7 +249,7 @@ final class SeasonalOverlayView extends View {
             // Stratify the initial field vertically so every active leaf is visible
             // immediately, rather than relying on random positions and hidden delays.
             int spreadCount = Math.max(1, activeParticleCount);
-            y[i] = (i % spreadCount + rng.nextFloat()) / spreadCount;
+            y[i] = -0.5f + ((i % spreadCount + rng.nextFloat()) / spreadCount) * 1.5f;
         } else {
             y[i] = initialScatter ? rng.nextFloat() : -0.06f;
         }
