@@ -238,6 +238,7 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
+            paletteIndex[i] = i % 7;
             x[i] = rng.nextFloat();
             if (initialScatter) {
                 // Start every balloon below the viewport, distributed across
@@ -1293,10 +1294,15 @@ final class SeasonalOverlayView extends View {
                 if (slot == 2) return Color.rgb(188, 216, 255);
                 return Color.rgb(255, 238, 165);
             case BIRTHDAY:
-                if (slot == 0) return Color.rgb(255, 82, 132);
-                if (slot == 1) return Color.rgb(52, 188, 255);
-                if (slot == 2) return Color.rgb(255, 202, 40);
-                return Color.rgb(122, 222, 92);
+                switch (slot % 7) {
+                    case 0: return Color.rgb(238, 45, 55);   // red
+                    case 1: return Color.rgb(255, 132, 35);  // orange
+                    case 2: return Color.rgb(255, 224, 45);  // yellow
+                    case 3: return Color.rgb(55, 190, 85);  // green
+                    case 4: return Color.rgb(40, 155, 235); // blue
+                    case 5: return Color.rgb(75, 75, 220);  // indigo
+                    default: return Color.rgb(165, 75, 215); // violet
+                }
             case SNOW:
             default:
                 return Color.WHITE;
