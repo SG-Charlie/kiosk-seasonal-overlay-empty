@@ -73,6 +73,8 @@ final class SeasonalOverlayView extends View {
     private final boolean[] settled = new boolean[PARTICLE_COUNT];
     private final boolean[] leafDeparting = new boolean[PARTICLE_COUNT];
     private final boolean[] leafInitialScatter = new boolean[PARTICLE_COUNT];
+    private final boolean[] balloonPopping = new boolean[PARTICLE_COUNT];
+    private final float[] balloonPopAgeSec = new float[PARTICLE_COUNT];
     // Marks the first vertically distributed wave so its landing times are
     // phase-staggered across the configured lifetime instead of synchronising.
     private final int[] supportIndex = new int[PARTICLE_COUNT];
@@ -203,6 +205,8 @@ final class SeasonalOverlayView extends View {
         settled[i] = false;
         leafDeparting[i] = false;
         leafInitialScatter[i] = mode == SeasonMode.LEAVES && initialScatter;
+        balloonPopping[i] = false;
+        balloonPopAgeSec[i] = 0f;
         supportIndex[i] = -2;
         settledBobPhase[i] = rng.nextFloat() * (float) (Math.PI * 2);
         particleSpawnDelaySec[i] = 0f;
@@ -566,23 +570,38 @@ final class SeasonalOverlayView extends View {
                         }
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
-                    if (balloonPopAfterSec > 0f && ageSec[i] >= lifeSec[i]) {
-                        resetParticle(i, false);
-                        continue;
-                    }
-                    if (!settled[i]) {
+                    if (balloonPopping[i]) {
+                        balloonPopAgeSec[i] += dt;
+                        if (balloonPopAgeSec[i] >= 0.38f) {
+                            resetParticle(i, false);
+                            continue;
+                        }
+                    } else if (balloonPopAfterSec > 0f && ageSec[i] >= lifeSec[i]) {
+                        // Fade and slightly expand before respawning rather than vanishing.
+                        balloonPopping[i] = true;
+                        balloonPopAgeSec[i] = 0f;
+                        settled[i] = false;
+                    } else if (!settled[i]) {
                         float swayWave = (float) Math.sin(timeSec * 1.4f + phase[i]);
                         x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
-                        if (balloonTopGatherEnabled && y[i] <= 0.045f) {
-                            settled[i] = true;
-                            y[i] = 0.045f + rng.nextFloat() * 0.035f;
-                            vyDpPerSec[i] = 0f;
-                            vxDpPerSec[i] *= 0.12f;
-                        } else if (y[i] < -0.18f && balloonPopAfterSec > 0f) resetParticle(i, false);
+                        if (balloonTopGatherEnabled) {
+                            // Place the balloon so its upper curve just meets the top edge.
+                            float topRestY = (effectiveRadiusPx(i) * 1.08f) / Math.max(1f, h);
+                            if (y[i] <= topRestY) {
+                                settled[i] = true;
+                                y[i] = topRestY;
+                                vyDpPerSec[i] = 0f;
+                                vxDpPerSec[i] *= 0.12f;
+                            }
+                        } else if (y[i] < -0.18f) {
+                            // With gathering disabled, let balloons leave naturally;
+                            // popping remains controlled by their configured lifetime.
+                            resetParticle(i, false);
+                            continue;
+                        }
                     } else {
                         x[i] += (float)Math.sin(timeSec * 0.28f + phase[i]) * 0.000035f;
-                        y[i] += (float)Math.sin(timeSec * 1.15f + settledBobPhase[i]) * 0.000018f;
                     }
                     if (x[i] < -0.1f) x[i] = 1.1f;
                     else if (x[i] > 1.1f) x[i] = -0.1f;
@@ -1054,7 +1073,19 @@ final class SeasonalOverlayView extends View {
                 break;
             case BIRTHDAY:
                 if (idx < birthdayBalloonCount) {
-                    drawBalloon(canvas, px, py, r);
+                    if (balloonPopping[idx]) {
+                        float popProgress = Math.min(1f, balloonPopAgeSec[idx] / 0.38f);
+                        int original = paint.getColor();
+                        int popAlpha = Math.max(0, Math.round(Color.alpha(original) * (1f - popProgress)));
+                        paint.setColor(Color.argb(popAlpha, Color.red(original), Color.green(original), Color.blue(original)));
+                        canvas.save();
+                        canvas.scale(1f + popProgress * 0.14f, 1f + popProgress * 0.14f, px, py);
+                        drawBalloon(canvas, px, py, r);
+                        canvas.restore();
+                        paint.setColor(original);
+                    } else {
+                        drawBalloon(canvas, px, py, r);
+                    }
                 } else {
                     ovalBounds.set(px - r * 1.25f, py - r * 0.55f, px + r * 1.25f, py + r * 0.55f);
                     canvas.save();
@@ -1163,17 +1194,51 @@ final class SeasonalOverlayView extends View {
     }
 
     private void drawBalloon(Canvas canvas, float px, float py, float r) {
-        ovalBounds.set(px - r * 0.85f, py - r * 1.1f, px + r * 0.85f, py + r * 0.9f);
-        canvas.drawOval(ovalBounds, paint);
-        canvas.drawCircle(px, py + r * 0.98f, Math.max(2.5f, r * 0.16f), paint);
-        int prev = paint.getColor();
-        int shineAlpha = Math.max(55, Math.min(190, Color.alpha(prev)));
-        accentPaint.setColor(Color.argb(shineAlpha, 255, 255, 255));
-        ovalBounds.set(px - r * 0.48f, py - r * 0.78f, px - r * 0.12f, py - r * 0.18f);
+        int previousColor = paint.getColor();
+        int bodyAlpha = Color.alpha(previousColor);
+        // Rounded pear-shaped latex body, narrowing naturally towards the neck.
+        shapePath.reset();
+        shapePath.moveTo(px, py + r * 0.92f);
+        shapePath.cubicTo(px - r * 0.22f, py + r * 0.72f, px - r * 0.91f, py + r * 0.10f, px - r * 0.82f, py - r * 0.48f);
+        shapePath.cubicTo(px - r * 0.76f, py - r * 1.34f, px + r * 0.76f, py - r * 1.34f, px + r * 0.82f, py - r * 0.48f);
+        shapePath.cubicTo(px + r * 0.91f, py + r * 0.10f, px + r * 0.22f, py + r * 0.72f, px, py + r * 0.92f);
+        shapePath.close();
+        canvas.drawPath(shapePath, paint);
+
+        // Small tied neck and knot.
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.15f, py + r * 0.78f);
+        shapePath.lineTo(px + r * 0.15f, py + r * 0.78f);
+        shapePath.lineTo(px, py + r * 1.12f);
+        shapePath.close();
+        canvas.drawPath(shapePath, paint);
+        canvas.drawCircle(px, py + r * 0.92f, Math.max(1.4f, r * 0.075f), paint);
+
+        // Soft curved reflection rather than a hard outline highlight.
+        accentPaint.setStyle(Paint.Style.FILL);
+        accentPaint.setColor(Color.argb(Math.min(150, Math.round(bodyAlpha * 0.62f)), 255, 255, 255));
+        ovalBounds.set(px - r * 0.53f, py - r * 0.92f, px - r * 0.20f, py - r * 0.12f);
         canvas.drawOval(ovalBounds, accentPaint);
-        accentPaint.setColor(Color.argb(Math.max(65, Color.alpha(prev) / 2), 240, 240, 240));
-        canvas.drawLine(px, py + r * 1.1f, px + (float)Math.sin(py * 0.01f) * r * 0.12f, py + r * 2.1f, accentPaint);
-        paint.setColor(prev);
+        accentPaint.setColor(Color.argb(Math.min(95, Math.round(bodyAlpha * 0.38f)), 255, 255, 255));
+        ovalBounds.set(px - r * 0.36f, py - r * 0.82f, px - r * 0.24f, py - r * 0.30f);
+        canvas.drawOval(ovalBounds, accentPaint);
+
+        // Fine latex crease near the lower body and a gently curved string.
+        accentPaint.setColor(Color.argb(Math.min(105, Math.round(bodyAlpha * 0.42f)), 255, 255, 255));
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeWidth(Math.max(0.8f, r * 0.035f));
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.28f, py + r * 0.43f);
+        shapePath.quadTo(px, py + r * 0.58f, px + r * 0.28f, py + r * 0.43f);
+        canvas.drawPath(shapePath, accentPaint);
+        accentPaint.setColor(Color.argb(Math.max(45, Math.min(125, Math.round(bodyAlpha * 0.58f))), 245, 245, 245));
+        accentPaint.setStrokeWidth(Math.max(0.9f, r * 0.035f));
+        shapePath.reset();
+        shapePath.moveTo(px, py + r * 1.08f);
+        shapePath.cubicTo(px - r * 0.12f, py + r * 1.42f, px + r * 0.14f, py + r * 1.72f, px + (float)Math.sin(py * 0.01f) * r * 0.12f, py + r * 2.05f);
+        canvas.drawPath(shapePath, accentPaint);
+        accentPaint.setStyle(Paint.Style.FILL);
+        paint.setColor(previousColor);
     }
 
     private int colorForParticle(int slot) {
