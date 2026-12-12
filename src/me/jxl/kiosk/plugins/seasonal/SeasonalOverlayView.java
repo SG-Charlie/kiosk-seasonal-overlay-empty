@@ -45,11 +45,6 @@ final class SeasonalOverlayView extends View {
     private final float[] y = new float[PARTICLE_COUNT];
     private final float[] vxDpPerSec = new float[PARTICLE_COUNT];
     private final float[] vyDpPerSec = new float[PARTICLE_COUNT];
-    // Birthday confetti gets an explicit horizontal destination so the burst
-    // is guaranteed to fan out before reaching its apex.
-    private final float[] confettiStartX = new float[PARTICLE_COUNT];
-    private final float[] confettiTargetX = new float[PARTICLE_COUNT];
-    private final float[] confettiSpreadDurationSec = new float[PARTICLE_COUNT];
     private final float[] sparkDepth = new float[PARTICLE_COUNT];
     private final float[] sparkDepthVelocity = new float[PARTICLE_COUNT];
     private final float[] ageSec = new float[PARTICLE_COUNT];
@@ -139,7 +134,7 @@ final class SeasonalOverlayView extends View {
             baseSizeDp[i] = 2.8f + rng.nextFloat() * 3.4f;
             phase[i] = rng.nextFloat() * (float) (Math.PI * 2);
             alpha[i] = 175 + rng.nextInt(80);
-            paletteIndex[i] = i % 7;
+            paletteIndex[i] = rng.nextInt(4);
             shapeVariant[i] = rng.nextInt(3);
             resetParticle(i, true);
         }
@@ -243,7 +238,6 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
-            paletteIndex[i] = i % 7;
             x[i] = rng.nextFloat();
             if (initialScatter) {
                 // Start every balloon below the viewport, distributed across
@@ -258,46 +252,6 @@ final class SeasonalOverlayView extends View {
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f)) * lifetimeScale;
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
             vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
-            return;
-        }
-
-        if (mode == SeasonMode.BIRTHDAY) {
-            // Each corner owns half of the confetti payload. Every piece assigned
-            // to one cannon launches in the same instant as a single dense burst;
-            // the two cannons then take turns, left first and right second.
-            paletteIndex[i] = (i - birthdayBalloonCount) % 7;
-            int confettiSlot = Math.max(0, i - birthdayBalloonCount);
-            int cannon = confettiSlot % 2;
-            boolean fromLeft = cannon == 0;
-            float cannonX = fromLeft ? 0.035f : 0.965f;
-            // Keep the mouth of the cannon tight: the plume should expand after
-            // leaving the barrel, not appear as a cloud already spread out.
-            x[i] = cannonX + (rng.nextFloat() - 0.5f) * 0.006f;
-            y[i] = 0.955f;
-            ageSec[i] = 0f;
-            lifeSec[i] = 19f * lifetimeScale;
-            vyDpPerSec[i] = -(610f + rng.nextFloat() * 50f);
-            // Give every piece its own evenly spaced destination across the
-            // display. The small in-slot jitter prevents rigid-looking rows,
-            // while retaining full-width coverage even with modest particle counts.
-            int cannonParticle = confettiSlot / 2;
-            int cannonParticleCount = Math.max(1, (birthdayConfettiCount + 1) / 2);
-            float slotJitter = (rng.nextFloat() - 0.5f) * 0.55f;
-            float spreadPosition = (cannonParticle + 0.5f + slotJitter)
-                / cannonParticleCount;
-            spreadPosition = Math.max(0.015f, Math.min(0.985f, spreadPosition));
-            float targetX = fromLeft
-                ? 0.035f + spreadPosition * 0.93f
-                : 0.965f - spreadPosition * 0.93f;
-            confettiStartX[i] = x[i];
-            confettiTargetX[i] = Math.max(0.025f, Math.min(0.975f, targetX));
-            confettiSpreadDurationSec[i] = Math.abs(vyDpPerSec[i]) / 270f;
-            // Horizontal motion is driven by the assigned destination below,
-            // not by a velocity that can overshoot and clamp into a cluster.
-            vxDpPerSec[i] = 0f;
-            // All particles belonging to a cannon share precisely the same
-            // launch delay on startup and on every subsequent volley.
-            particleSpawnDelaySec[i] = cannon * 1.1f * spawnIntervalScale;
             return;
         }
 
@@ -757,38 +711,6 @@ final class SeasonalOverlayView extends View {
                     vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * (snowStylePreset == 3 ? 1.8f : 1.15f));
                     x[i] += (vxDpPerSec[i] * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
-                } else if (mode == SeasonMode.BIRTHDAY) {
-                    if (ageSec[i] >= lifeSec[i]) {
-                        resetParticle(i, false);
-                        continue;
-                    }
-                    // Preserve the fast vertical blast, but let drag quickly
-                    // bleed off sideways momentum. Once the plume reaches its apex,
-                    // very light gravity gives each paper piece a long, slow flutter.
-                    vyDpPerSec[i] += (vyDpPerSec[i] < 0f ? 270f : 3.2f) * fallSpeedScale * dt;
-                    // Ease each piece from its cannon to its assigned screen-wide
-                    // destination over the ascent. This guarantees the plume is
-                    // already spread when it reaches the apex, regardless of
-                    // screen resolution or edge clamping.
-                    float spreadProgress = Math.min(1f,
-                        ageSec[i] / Math.max(0.1f, confettiSpreadDurationSec[i]));
-                    float easedSpread = spreadProgress * spreadProgress
-                        * (3f - 2f * spreadProgress);
-                    x[i] = confettiStartX[i]
-                        + (confettiTargetX[i] - confettiStartX[i]) * easedSpread;
-                    if (spreadProgress >= 1f) {
-                        x[i] += (float)Math.sin(timeSec * 0.75f + phase[i]) * 0.000006f;
-                    }
-                    y[i] += (vyDpPerSec[i] * density * dt) / h;
-                    // Confetti must remain inside the display; reflect gently at
-                    // either edge instead of wrapping across to the opposite side.
-                    if (x[i] < 0.015f) {
-                        x[i] = 0.015f;
-                        if (vxDpPerSec[i] < 0f) vxDpPerSec[i] = -vxDpPerSec[i] * 0.22f;
-                    } else if (x[i] > 0.985f) {
-                        x[i] = 0.985f;
-                        if (vxDpPerSec[i] > 0f) vxDpPerSec[i] = -vxDpPerSec[i] * 0.22f;
-                    }
                 } else {
                     float swayWave = (float) Math.cos(timeSec * 1.7f + phase[i]);
                     x[i] += ((vxDpPerSec[i] * swayWave) * density * dt) / w;
@@ -817,7 +739,7 @@ final class SeasonalOverlayView extends View {
                         // Departing leaves clear the bottom edge before respawning.
                         resetParticle(i, false);
                     }
-                    if (!settled[i] && mode != SeasonMode.BIRTHDAY) {
+                    if (!settled[i]) {
                         if (x[i] < -0.06f) x[i] = 1.06f;
                         else if (x[i] > 1.06f) x[i] = -0.06f;
                     }
@@ -1371,15 +1293,10 @@ final class SeasonalOverlayView extends View {
                 if (slot == 2) return Color.rgb(188, 216, 255);
                 return Color.rgb(255, 238, 165);
             case BIRTHDAY:
-                switch (slot % 7) {
-                    case 0: return Color.rgb(238, 45, 55);   // red
-                    case 1: return Color.rgb(255, 132, 35);  // orange
-                    case 2: return Color.rgb(255, 224, 45);  // yellow
-                    case 3: return Color.rgb(55, 190, 85);   // green
-                    case 4: return Color.rgb(40, 155, 235);  // blue
-                    case 5: return Color.rgb(75, 75, 220);   // indigo
-                    default: return Color.rgb(165, 75, 215); // violet
-                }
+                if (slot == 0) return Color.rgb(255, 82, 132);
+                if (slot == 1) return Color.rgb(52, 188, 255);
+                if (slot == 2) return Color.rgb(255, 202, 40);
+                return Color.rgb(122, 222, 92);
             case SNOW:
             default:
                 return Color.WHITE;
