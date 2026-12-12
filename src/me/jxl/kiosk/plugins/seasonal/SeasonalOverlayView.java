@@ -134,7 +134,7 @@ final class SeasonalOverlayView extends View {
             baseSizeDp[i] = 2.8f + rng.nextFloat() * 3.4f;
             phase[i] = rng.nextFloat() * (float) (Math.PI * 2);
             alpha[i] = 175 + rng.nextInt(80);
-            paletteIndex[i] = rng.nextInt(4);
+            paletteIndex[i] = i % 7;
             shapeVariant[i] = rng.nextInt(3);
             resetParticle(i, true);
         }
@@ -238,6 +238,7 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
+            paletteIndex[i] = i % 7;
             x[i] = rng.nextFloat();
             if (initialScatter) {
                 // Start every balloon below the viewport, distributed across
@@ -252,6 +253,26 @@ final class SeasonalOverlayView extends View {
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f)) * lifetimeScale;
             vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
             vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
+            return;
+        }
+
+        if (mode == SeasonMode.BIRTHDAY) {
+            // Confetti launches from a randomly selected bottom corner,
+            // aimed inward and upward like a small party cannon.
+            paletteIndex[i] = i % 7;
+            boolean fromLeft = rng.nextBoolean();
+            x[i] = fromLeft ? 0.025f + rng.nextFloat() * 0.075f
+                : 0.90f + rng.nextFloat() * 0.075f;
+            y[i] = 0.91f + rng.nextFloat() * 0.10f;
+            ageSec[i] = 0f;
+            lifeSec[i] = (4.8f + rng.nextFloat() * 2.2f) * lifetimeScale;
+            float launchSpeed = 85f + rng.nextFloat() * 100f;
+            vxDpPerSec[i] = (fromLeft ? 1f : -1f) * launchSpeed
+                + (rng.nextFloat() - 0.5f) * 45f;
+            vyDpPerSec[i] = -(235f + rng.nextFloat() * 125f);
+            particleSpawnDelaySec[i] = initialScatter
+                ? rng.nextFloat() * 1.8f
+                : (0.25f + rng.nextFloat() * 1.25f) * spawnIntervalScale;
             return;
         }
 
@@ -709,6 +730,17 @@ final class SeasonalOverlayView extends View {
                     float localGust = (float)Math.sin(timeSec * (gustRate * 2.7f) + phase[i] * 1.7f);
                     float windTarget = broadGust * windAmplitude + localGust * turbulence;
                     vxDpPerSec[i] += (windTarget - vxDpPerSec[i]) * Math.min(1f, dt * (snowStylePreset == 3 ? 1.8f : 1.15f));
+                    x[i] += (vxDpPerSec[i] * density * dt) / w;
+                    y[i] += (vyDpPerSec[i] * density * dt) / h;
+                } else if (mode == SeasonMode.BIRTHDAY) {
+                    if (ageSec[i] >= lifeSec[i]) {
+                        resetParticle(i, false);
+                        continue;
+                    }
+                    // Confetti rises on its initial impulse, slows at its apex,
+                    // then tumbles back down under gravity.
+                    vyDpPerSec[i] += 112f * fallSpeedScale * dt;
+                    vxDpPerSec[i] *= (1f - 0.10f * dt);
                     x[i] += (vxDpPerSec[i] * density * dt) / w;
                     y[i] += (vyDpPerSec[i] * density * dt) / h;
                 } else {
@@ -1293,10 +1325,15 @@ final class SeasonalOverlayView extends View {
                 if (slot == 2) return Color.rgb(188, 216, 255);
                 return Color.rgb(255, 238, 165);
             case BIRTHDAY:
-                if (slot == 0) return Color.rgb(255, 82, 132);
-                if (slot == 1) return Color.rgb(52, 188, 255);
-                if (slot == 2) return Color.rgb(255, 202, 40);
-                return Color.rgb(122, 222, 92);
+                switch (Math.floorMod(slot, 7)) {
+                    case 0: return Color.rgb(238, 45, 55);   // red
+                    case 1: return Color.rgb(255, 132, 35);  // orange
+                    case 2: return Color.rgb(255, 224, 45);  // yellow
+                    case 3: return Color.rgb(55, 190, 85);   // green
+                    case 4: return Color.rgb(40, 155, 235);  // blue
+                    case 5: return Color.rgb(75, 75, 220);   // indigo
+                    default: return Color.rgb(165, 75, 215); // violet
+                }
             case SNOW:
             default:
                 return Color.WHITE;
