@@ -226,8 +226,14 @@ final class SeasonalOverlayView extends View {
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
         easterRollStartX[i] = 0f;
-        easterAngularVelocity[i] = (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 150f : 85f);
-        easterSpinFriction[i] = 1.8f + rng.nextFloat() * 1.8f;
+        // Soft-settle variants start without arbitrary centre spin. Their rotation
+        // is introduced by actual contacts in the collision solver.
+        easterAngularVelocity[i] = easterQualityPreset == 0
+            ? (rng.nextFloat() - 0.5f) * 85f : 0f;
+        easterSpinFriction[i] = easterQualityPreset == 0 ? 1.8f + rng.nextFloat() * 1.8f
+            : (easterQualityPreset == 1 ? 3.0f
+            : (easterQualityPreset == 2 ? 5.0f
+            : (easterQualityPreset == 3 ? 8.0f : 14.0f)));
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
         easterBounceCount[i] = 0;
@@ -587,7 +593,9 @@ final class SeasonalOverlayView extends View {
                                 vyDpPerSec[i] = -reboundSpeed;
                                 vxDpPerSec[i] += easterAngularVelocity[i] * 0.035f
                                     + (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 10f : 5f);
-                                easterAngularVelocity[i] += (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 95f : 45f);
+                                if (easterQualityPreset == 0) {
+                                    easterAngularVelocity[i] += (rng.nextFloat() - 0.5f) * 45f;
+                                }
                                 easterRollSec[i] = 0f;
                             } else {
                                 easterSettled[i] = true;
@@ -940,12 +948,22 @@ final class SeasonalOverlayView extends View {
                         if (movingI) {
                             vxDpPerSec[i] -= tangentImpulse * tangentX;
                             vyDpPerSec[i] -= tangentImpulse * tangentY;
-                            easterAngularVelocity[i] += tangentImpulse * (variant == 3 ? 0.22f : 0.12f);
+                            float spinCoupling = variant == 0 ? 0.12f
+                                : (variant == 1 ? 0.18f
+                                : (variant == 2 ? 0.10f
+                                : (variant == 3 ? 0.08f : 0.025f)));
+                            float contactArm = ri / Math.max(1f, effectiveRadiusPx(i));
+                            easterAngularVelocity[i] -= tangentImpulse * spinCoupling * contactArm;
                         }
                         if (movingJ) {
                             vxDpPerSec[j] += tangentImpulse * tangentX;
                             vyDpPerSec[j] += tangentImpulse * tangentY;
-                            easterAngularVelocity[j] += tangentImpulse * (variant == 3 ? 0.22f : 0.12f);
+                            float spinCoupling = variant == 0 ? 0.12f
+                                : (variant == 1 ? 0.18f
+                                : (variant == 2 ? 0.10f
+                                : (variant == 3 ? 0.08f : 0.025f)));
+                            float contactArm = rj / Math.max(1f, effectiveRadiusPx(j));
+                            easterAngularVelocity[j] -= tangentImpulse * spinCoupling * contactArm;
                         }
                     }
                 }
