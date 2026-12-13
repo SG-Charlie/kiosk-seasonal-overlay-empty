@@ -176,12 +176,12 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             fallSpeeds.put(SeasonalOverlayView.SeasonMode.LEAVES, 1f);
             driftSpeeds.put(SeasonalOverlayView.SeasonMode.LEAVES, 1f);
             spawnIntervals.put(SeasonalOverlayView.SeasonMode.LEAVES, 1f);
-            halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
+            halloweenPumpkins = 0; // Halloween is currently bats only.
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
-            halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
-            halloweenPumpkinScale = readFloat(settings, "halloweenPumpkinSize", 1f, 0.5f, 2f);
+            halloweenGhosts = 0; // Ghosts are disabled while the bat animation is developed.
+            halloweenPumpkinScale = 1f;
             halloweenBatScale = readFloat(settings, "halloweenBatSize", 1f, 0.5f, 2f);
-            halloweenGhostScale = readFloat(settings, "halloweenGhostSize", 1f, 0.5f, 2f);
+            halloweenGhostScale = 1f;
             birthdayBalloonScale = readFloat(settings, "birthdayBalloonSize", 1f, 0.5f, 2f);
             birthdayConfettiScale = readFloat(settings, "birthdayConfettiSize", 1f, 0.5f, 2f);
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
@@ -512,7 +512,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             return Math.max(10, Math.round(selectedCount * presetScale));
         }
         if (mode == SeasonalOverlayView.SeasonMode.SNOW) return snowQualityPreset == 1 ? 300 : (snowQualityPreset == 2 ? 150 : 500);
-        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
+        if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.max(0, Math.min(400, halloweenBats));
         if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) return Math.min(400, birthdayBalloons + birthdayConfetti);
         if (mode == SeasonalOverlayView.SeasonMode.EASTER) return easterQualityPreset == 0 ? 200 : (easterQualityPreset == 1 ? 140 : 80);
         Integer count = particleCounts.get(mode);
@@ -526,9 +526,9 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || (mode != SeasonalOverlayView.SeasonMode.BIRTHDAY && mode != SeasonalOverlayView.SeasonMode.EASTER && Boolean.TRUE.equals(landingByMode.get(mode)));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
-        int pumpkins = Math.min(400, halloweenPumpkins);
-        int bats = Math.min(halloweenBats, 400 - pumpkins);
-        int ghosts = Math.min(halloweenGhosts, 400 - pumpkins - bats);
+        int pumpkins = 0;
+        int bats = Math.max(0, Math.min(400, halloweenBats));
+        int ghosts = 0;
         int balloons = Math.min(400, birthdayBalloons);
         int confetti = Math.min(birthdayConfetti, 400 - balloons);
         float ps = halloweenPumpkinScale, bs = halloweenBatScale, gs = halloweenGhostScale;
@@ -556,7 +556,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                 if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
                 view.setBalloonTopGatherEnabled(topGather);
                 view.setBalloonPopAfterSec(balloonPopAfterSec);
-                view.setHalloweenMix(pumpkins, bats, ghosts);
+                view.setHalloweenMix(0, bats, 0);
                 view.setBirthdayMix(balloons, confetti);
                 view.setTypeSizes(ps, bs, gs, bals, cs);
                 view.setAdvancedMotion(fall, drift, spawn, life);
@@ -649,7 +649,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(particleCountFor(activeSeason)); view.setFireworksQuality(fireworksQuality); }
                     view.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                     view.setBalloonPopAfterSec(balloonPopAfterSec);
-                    view.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
+                    view.setHalloweenMix(0, halloweenBats, 0);
                     view.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                     view.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
                     view.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason))) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
@@ -675,7 +675,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         if (activeSeason == SeasonalOverlayView.SeasonMode.FIREWORKS) { sv.setSparkCount(particleCountFor(activeSeason)); sv.setFireworksQuality(fireworksQuality); }
                         sv.setBalloonTopGatherEnabled(balloonTopGatherEnabled);
                         sv.setBalloonPopAfterSec(balloonPopAfterSec);
-                        sv.setHalloweenMix(halloweenPumpkins, halloweenBats, halloweenGhosts);
+                        sv.setHalloweenMix(0, halloweenBats, 0);
                         sv.setBirthdayMix(birthdayBalloons, birthdayConfetti);
                         sv.setTypeSizes(halloweenPumpkinScale, halloweenBatScale, halloweenGhostScale, birthdayBalloonScale, birthdayConfettiScale);
                         sv.setAdvancedMotion(fallSpeeds.getOrDefault(activeSeason, 1f), driftSpeeds.getOrDefault(activeSeason, 1f), (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(advancedEnabledByMode.get(activeSeason))) ? spawnIntervals.getOrDefault(activeSeason, 1f) : 1f, particleLifetimes.getOrDefault(activeSeason, 1f));
