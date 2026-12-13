@@ -827,17 +827,19 @@ final class SeasonalOverlayView extends View {
     // nudge and wake eggs that were already resting in the pile.
     private void resolveEasterEggCollisions(int w, int h) {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
-        // Egg-to-egg impacts are deliberately damped so the pile absorbs
-        // incoming energy instead of continually waking already-resting eggs.
-        float restitution = easterQualityPreset == 0 ? 0.02f
-            : (easterQualityPreset == 1 ? 0.035f
-            : (easterQualityPreset == 2 ? 0.05f : 0.065f));
+        // Settled eggs are static supports. Only moving eggs participate in
+        // impulses; a resting cluster must never inherit velocity from a hit.
+        float restitution = easterQualityPreset == 0 ? 0.03f
+            : (easterQualityPreset == 1 ? 0.05f
+            : (easterQualityPreset == 2 ? 0.07f : 0.09f));
         for (int i = 0; i < activeParticleCount; i++) {
-            if (easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
-            float ri = effectiveRadiusPx(i) * 0.73f;
-            for (int j = i + 1; j < activeParticleCount; j++) {
-                if (easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
-                float rj = effectiveRadiusPx(j) * 0.73f;
+            if (settled[i] || easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
+            float ri = effectiveRadiusPx(i) * 0.82f;
+            for (int j = 0; j < activeParticleCount; j++) {
+                if (i == j || easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
+                boolean fixedJ = settled[j] && easterRollSec[j] <= 0f;
+                if (settled[j] && !fixedJ) continue;
+                float rj = effectiveRadiusPx(j) * 0.82f;
                 float dx = (x[j] - x[i]) * w;
                 float dy = (y[j] - y[i]) * h;
                 float minDistance = ri + rj;
@@ -847,38 +849,21 @@ final class SeasonalOverlayView extends View {
                 float nx = dx / distance;
                 float ny = dy / distance;
                 float overlap = minDistance - distance;
-                boolean fixedI = settled[i] && easterRollSec[i] <= 0f;
-                boolean fixedJ = settled[j] && easterRollSec[j] <= 0f;
-                float invI = fixedI ? 0.12f : 1f;
-                float invJ = fixedJ ? 0.12f : 1f;
-                float invTotal = invI + invJ;
-                x[i] -= nx * overlap * invI / invTotal / w;
-                y[i] -= ny * overlap * invI / invTotal / h;
-                x[j] += nx * overlap * invJ / invTotal / w;
-                y[j] += ny * overlap * invJ / invTotal / h;
+
+                // Correct only the moving egg's penetration. Never displace a
+                // resting support to make room for a newly arriving particle.
+                x[i] -= nx * overlap / Math.max(1f, w);
+                y[i] -= ny * overlap / Math.max(1f, h);
+
                 float relativeX = vxDpPerSec[j] - vxDpPerSec[i];
                 float relativeY = vyDpPerSec[j] - vyDpPerSec[i];
                 float closingSpeed = relativeX * nx + relativeY * ny;
                 if (closingSpeed < 0f) {
-                    float impulse = -(1f + restitution) * closingSpeed / invTotal;
-                    float impulseX = impulse * nx;
-                    float impulseY = impulse * ny;
-                    vxDpPerSec[i] -= impulseX * invI;
-                    vyDpPerSec[i] -= impulseY * invI;
-                    vxDpPerSec[j] += impulseX * invJ;
-                    vyDpPerSec[j] += impulseY * invJ;
+                    float impulse = -(1f + restitution) * closingSpeed;
+                    vxDpPerSec[i] -= impulse * nx;
+                    vyDpPerSec[i] -= impulse * ny;
                     float tangentSpeed = relativeX * -ny + relativeY * nx;
-                    float spinKick = tangentSpeed * (easterQualityPreset >= 2 ? 0.42f : 0.20f);
-                    easterAngularVelocity[i] -= spinKick * invI;
-                    easterAngularVelocity[j] += spinKick * invJ;
-                    if (fixedI && Math.abs(impulse) > 32f) {
-                        settled[i] = false; easterSettled[i] = false;
-                        supportIndex[i] = -2; easterRollSec[i] = 0f;
-                    }
-                    if (fixedJ && Math.abs(impulse) > 32f) {
-                        settled[j] = false; easterSettled[j] = false;
-                        supportIndex[j] = -2; easterRollSec[j] = 0f;
-                    }
+                    easterAngularVelocity[i] -= tangentSpeed * (easterQualityPreset >= 2 ? 0.16f : 0.08f);
                 }
             }
         }
@@ -909,74 +894,49 @@ final class SeasonalOverlayView extends View {
     }
 
     private boolean settleOnPile(int index, int w, int h, float pileLimit) {
-        float radius = effectiveRadiusPx(index);
+        float radius = effectiveRadiusPx(index) * 0.82f;
         float rx = radius / Math.max(1f, w);
         float ry = radius / Math.max(1f, h);
-        float bestY = 1f - ry * 0.82f;
-        float bestX = Math.max(rx, Math.min(1f - rx, x[index]));
-        int bestSupport = -1;
-        boolean foundSupport = y[index] >= bestY;
-        float bestDistance = Float.MAX_VALUE;
-
-        // Cap snow and leaf piles at three times one particle's visible height.
-        // Contacts above this limit are ignored, so falling particles continue
-        // down and settle on a lower particle or the screen edge instead.
-        float particleHeightPx = mode == SeasonMode.LEAVES ? radius * 1.6f : radius * 2f;
-        float stackMultiplier = 2.0f;
-        float horizontalReachScale = 1.0f;
-        float verticalReachScale = 1.0f;
-        if (mode == SeasonMode.SNOW) {
-            if (snowStylePreset == 1) { stackMultiplier = 1.45f; horizontalReachScale = 0.88f; verticalReachScale = 0.82f; }
-            else if (snowStylePreset == 2) { stackMultiplier = 3.0f; horizontalReachScale = 1.12f; verticalReachScale = 1.08f; }
-            else if (snowStylePreset == 3) { stackMultiplier = 1.8f; horizontalReachScale = 1.05f; verticalReachScale = 0.90f; }
-        } else if (mode == SeasonMode.EASTER) {
-            // Easter is a deliberately deeper, denser pile than the snow/leaf
-            // resting bands; the quality preset controls how high eggs can stack.
-            stackMultiplier = easterQualityPreset == 1 ? 4.5f
-                : (easterQualityPreset == 2 ? 10f : 18f);
-            horizontalReachScale = easterQualityPreset >= 2 ? 1.12f : 1.0f;
-            verticalReachScale = easterQualityPreset >= 2 ? 1.08f : 1.0f;
-        } else if (mode == SeasonMode.LEAVES) {
-            stackMultiplier = 2.0f;
-            horizontalReachScale = 1.0f;
-            verticalReachScale = 0.92f;
-        }
-        float maxStackHeightPx = Math.min(h * 0.95f, particleHeightPx * stackMultiplier);
+        float particleHeightPx = radius * 2f;
+        float stackMultiplier = easterQualityPreset == 1 ? 4.5f
+            : (easterQualityPreset == 2 ? 10f : 18f);
+        float maxStackHeightPx = Math.min(h * 0.70f, particleHeightPx * stackMultiplier);
         float stackTopY = 1f - maxStackHeightPx / Math.max(1f, h);
 
-        // Prefer a nearby side support, not a directly-underneath support.
-        // Only accept supports whose resulting resting position is below the cap.
+        // Ground is the fallback support. The egg keeps its incoming x position;
+        // it is not pulled sideways into an artificial pre-arranged slot.
+        float groundY = 1f - ry;
+        float contactY = groundY;
+        int support = -1;
+        float nearestHorizontal = Float.MAX_VALUE;
+
         for (int n = 0; n < activeParticleCount; n++) {
-            if (n == index || !settled[n]) continue;
+            if (n == index || !settled[n] || easterRollSec[n] > 0f) continue;
             float dx = (x[index] - x[n]) * w;
-            float dy = (y[index] - y[n]) * h;
-            float other = effectiveRadiusPx(n);
-            float contact = radius + other;
-            float horizontalReach = (1.0f + 0.55f * pileAttraction) * horizontalReachScale;
-            float verticalReach = (0.50f + 0.45f * pileAttraction) * verticalReachScale;
-            if (Math.abs(dx) < contact * horizontalReach && Math.abs(dy) < contact * verticalReach
-                    && Math.abs(dx) > contact * 0.30f) {
-                float candidateY = y[n] - contact * 0.48f / h;
-                float candidateX = x[n] + (dx >= 0f ? 1f : -1f) * contact * 0.72f / w;
-                float distance = Math.abs(dx) + Math.abs(dy) * 0.35f;
-                if (candidateY < y[index] && candidateY >= stackTopY
-                        && candidateY > 0.02f && distance < bestDistance) {
-                    bestDistance = distance;
-                    bestY = candidateY;
-                    bestX = Math.max(rx, Math.min(1f - rx, candidateX));
-                    bestSupport = n;
-                    foundSupport = true;
-                }
+            float otherRadius = effectiveRadiusPx(n) * 0.82f;
+            float contactDistance = radius + otherRadius;
+            if (Math.abs(dx) >= contactDistance) continue;
+
+            // Circle-contact approximation: solve the vertical separation from
+            // the actual horizontal offset. This avoids snapping eggs together.
+            float vertical = (float) Math.sqrt(Math.max(0f,
+                contactDistance * contactDistance - dx * dx));
+            float candidateY = y[n] - vertical / Math.max(1f, h);
+            if (candidateY < stackTopY || candidateY <= 0.02f) continue;
+            if (y[index] >= candidateY && Math.abs(dx) < nearestHorizontal) {
+                nearestHorizontal = Math.abs(dx);
+                contactY = candidateY;
+                support = n;
             }
         }
-        if (!foundSupport) return false;
-        x[index] = bestX;
-        y[index] = Math.max(ry, bestY);
+
+        if (support < 0 && y[index] < groundY) return false;
+        x[index] = Math.max(rx, Math.min(1f - rx, x[index]));
+        y[index] = Math.max(ry, contactY);
         vyDpPerSec[index] = 0f;
         vxDpPerSec[index] = 0f;
         settled[index] = true;
-        supportIndex[index] = bestSupport;
-        if (mode == SeasonMode.SNOW || mode == SeasonMode.LEAVES) lifeSec[index] = ageSec[index] + 8f + rng.nextFloat() * 12f;
+        supportIndex[index] = support;
         return true;
     }
 
