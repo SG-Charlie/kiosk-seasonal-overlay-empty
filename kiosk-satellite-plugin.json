@@ -132,14 +132,15 @@
       "title": "Egg physics test",
       "type": "select",
       "options": [
-        "1 - Soft settle",
-        "2 - Lively roll",
-        "3 - Stable pile",
-        "4 - High grip"
+        "1 - Soft settle (control)",
+        "2 - Soft pile: gentle contacts",
+        "3 - Soft pile: extra support passes",
+        "4 - Soft pile: low roll travel",
+        "5 - Soft pile: slow fade"
       ],
-      "default": "1 - Soft settle",
+      "default": "1 - Soft settle (control)",
       "group": "Overlay controls",
-      "description": "Physics experiments using identical egg artwork. 1 Soft settle: low-energy impacts and conservative damping. 2 Lively roll: more rebound and tangential movement. 3 Stable pile: iterative contact correction for denser stacking. 4 High grip: very low bounce with stronger rolling friction.",
+      "description": "Four conservative experiments based on Soft settle. All use low-energy contacts and gradual fade-out: 2 gentle contacts, 3 extra support passes, 4 tightly bounded ground rolling, 5 slower pile turnover and fade.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
