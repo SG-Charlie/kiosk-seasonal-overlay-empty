@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.79",
+  "version": "0.4.80",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -129,17 +129,17 @@
     },
     {
       "key": "easterQualityPreset",
-      "title": "Egg quality",
+      "title": "Egg physics test",
       "type": "select",
       "options": [
-        "Low",
-        "Medium",
-        "High",
-        "Ultra"
+        "1 - Soft settle",
+        "2 - Lively roll",
+        "3 - Stable pile",
+        "4 - High grip"
       ],
-      "default": "Low",
+      "default": "1 - Soft settle",
       "group": "Overlay controls",
-      "description": "Low: clean painted eggs with subtle rotation and soft impacts. Medium: varied painted patterns with natural tumbling and energy-based rebounds. High: shaded, speckled eggs with egg-to-egg collisions and a shifting pile. Ultra: glossy, richly decorated eggs with the most detailed collision response, rolling and settling.",
+      "description": "Physics experiments using identical egg artwork. 1 Soft settle: low-energy impacts and conservative damping. 2 Lively roll: more rebound and tangential movement. 3 Stable pile: iterative contact correction for denser stacking. 4 High grip: very low bounce with stronger rolling friction.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
