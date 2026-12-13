@@ -133,14 +133,14 @@
       "type": "select",
       "options": [
         "1 - Soft settle (control)",
-        "2 - Soft pile: gentle contacts",
-        "3 - Soft pile: extra support passes",
-        "4 - Soft pile: low roll travel",
-        "5 - Soft pile: slow fade"
+        "2 - Soft settle: gentle rocking",
+        "3 - Soft settle: balanced contacts",
+        "4 - Soft settle: minimal rocking",
+        "5 - Soft settle: damped rocking"
       ],
       "default": "1 - Soft settle (control)",
       "group": "Overlay controls",
-      "description": "Four conservative experiments based on Soft settle. All use low-energy contacts and gradual fade-out: 2 gentle contacts, 3 extra support passes, 4 tightly bounded ground rolling, 5 slower pile turnover and fade.",
+      "description": "Four conservative variations on the original ground-settling control. They vary egg rocking distance, rocking damping and contact response. These are physics comparisons, not a claim of full multi-layer pile support.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
