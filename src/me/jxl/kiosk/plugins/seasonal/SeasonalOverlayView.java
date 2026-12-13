@@ -825,47 +825,93 @@ final class SeasonalOverlayView extends View {
     // Resolve egg-to-egg contacts after integration. The small active egg count
     // keeps this O(n^2) solver inexpensive, while allowing a fresh impact to
     // nudge and wake eggs that were already resting in the pile.
+    // Four deliberately different contact models for side-by-side kiosk testing.
+    // Variant 0: soft impacts, strong damping, conservative settling.
+    // Variant 1: lively impacts with stronger tangential friction and roll.
+    // Variant 2: multi-pass positional solver for a denser, more stable pile.
+    // Variant 3: low-bounce contacts with pronounced rolling friction.
     private void resolveEasterEggCollisions(int w, int h) {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
-        // Settled eggs are static supports. Only moving eggs participate in
-        // impulses; a resting cluster must never inherit velocity from a hit.
-        float restitution = easterQualityPreset == 0 ? 0.03f
-            : (easterQualityPreset == 1 ? 0.05f
-            : (easterQualityPreset == 2 ? 0.07f : 0.09f));
-        for (int i = 0; i < activeParticleCount; i++) {
-            if (settled[i] || easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
-            float ri = effectiveRadiusPx(i) * 0.82f;
-            for (int j = 0; j < activeParticleCount; j++) {
-                if (i == j || easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
-                // This pass handles contacts against the resting pile only.
-                // Moving-to-moving contacts are left to each egg's landing test;
-                // resolving them twice here would double-apply the impulse.
-                if (!settled[j] || easterRollSec[j] > 0f) continue;
-                float rj = effectiveRadiusPx(j) * 0.82f;
-                float dx = (x[j] - x[i]) * w;
-                float dy = (y[j] - y[i]) * h;
-                float minDistance = ri + rj;
-                float distanceSquared = dx * dx + dy * dy;
-                if (distanceSquared >= minDistance * minDistance || distanceSquared < 0.001f) continue;
-                float distance = (float) Math.sqrt(distanceSquared);
-                float nx = dx / distance;
-                float ny = dy / distance;
-                float overlap = minDistance - distance;
 
-                // Correct only the moving egg's penetration. Never displace a
-                // resting support to make room for a newly arriving particle.
-                x[i] -= nx * overlap / Math.max(1f, w);
-                y[i] -= ny * overlap / Math.max(1f, h);
+        final int variant = easterQualityPreset;
+        final int passes = variant == 2 ? 4 : (variant == 3 ? 2 : 1);
+        final float restitution = variant == 0 ? 0.025f
+            : (variant == 1 ? 0.16f : (variant == 2 ? 0.07f : 0.015f));
+        final float friction = variant == 0 ? 0.16f
+            : (variant == 1 ? 0.30f : (variant == 2 ? 0.22f : 0.48f));
+        final float correction = variant == 2 ? 0.72f : 0.58f;
 
-                float relativeX = vxDpPerSec[j] - vxDpPerSec[i];
-                float relativeY = vyDpPerSec[j] - vyDpPerSec[i];
-                float closingSpeed = relativeX * nx + relativeY * ny;
-                if (closingSpeed < 0f) {
-                    float impulse = -(1f + restitution) * closingSpeed;
-                    vxDpPerSec[i] -= impulse * nx;
-                    vyDpPerSec[i] -= impulse * ny;
-                    float tangentSpeed = relativeX * -ny + relativeY * nx;
-                    easterAngularVelocity[i] -= tangentSpeed * (easterQualityPreset >= 2 ? 0.16f : 0.08f);
+        for (int pass = 0; pass < passes; pass++) {
+            // Each unordered pair is visited once per pass. Resting eggs have
+            // zero inverse mass: impacts can move a falling egg, never launch
+            // or translate an already-settled support.
+            for (int i = 0; i < activeParticleCount; i++) {
+                if (easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
+                for (int j = i + 1; j < activeParticleCount; j++) {
+                    if (easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
+                    boolean movingI = !settled[i] && easterRollSec[i] <= 0f;
+                    boolean movingJ = !settled[j] && easterRollSec[j] <= 0f;
+                    if (!movingI && !movingJ) continue;
+
+                    float ri = effectiveRadiusPx(i) * 0.82f;
+                    float rj = effectiveRadiusPx(j) * 0.82f;
+                    float dx = (x[j] - x[i]) * w;
+                    float dy = (y[j] - y[i]) * h;
+                    float minDistance = ri + rj;
+                    float distanceSquared = dx * dx + dy * dy;
+                    if (distanceSquared >= minDistance * minDistance || distanceSquared < 0.001f) continue;
+
+                    float distance = (float)Math.sqrt(distanceSquared);
+                    float nx = dx / distance;
+                    float ny = dy / distance;
+                    float overlap = minDistance - distance;
+                    float invI = movingI ? 1f : 0f;
+                    float invJ = movingJ ? 1f : 0f;
+                    float invTotal = invI + invJ;
+                    if (invTotal <= 0f) continue;
+
+                    float positionalMove = overlap * correction;
+                    if (movingI) {
+                        x[i] -= nx * positionalMove * invI / invTotal / Math.max(1f, w);
+                        y[i] -= ny * positionalMove * invI / invTotal / Math.max(1f, h);
+                    }
+                    if (movingJ) {
+                        x[j] += nx * positionalMove * invJ / invTotal / Math.max(1f, w);
+                        y[j] += ny * positionalMove * invJ / invTotal / Math.max(1f, h);
+                    }
+
+                    float relativeX = vxDpPerSec[j] - vxDpPerSec[i];
+                    float relativeY = vyDpPerSec[j] - vyDpPerSec[i];
+                    float normalSpeed = relativeX * nx + relativeY * ny;
+                    if (normalSpeed < 0f) {
+                        float impulse = -(1f + restitution) * normalSpeed / invTotal;
+                        if (movingI) {
+                            vxDpPerSec[i] -= impulse * nx;
+                            vyDpPerSec[i] -= impulse * ny;
+                        }
+                        if (movingJ) {
+                            vxDpPerSec[j] += impulse * nx;
+                            vyDpPerSec[j] += impulse * ny;
+                        }
+
+                        // Coulomb-like tangential damping gives contacts grip
+                        // without welding neighbouring eggs together.
+                        float tangentX = -ny;
+                        float tangentY = nx;
+                        float tangentSpeed = relativeX * tangentX + relativeY * tangentY;
+                        float tangentImpulse = Math.max(-Math.abs(impulse) * friction,
+                            Math.min(Math.abs(impulse) * friction, -tangentSpeed / invTotal));
+                        if (movingI) {
+                            vxDpPerSec[i] -= tangentImpulse * tangentX;
+                            vyDpPerSec[i] -= tangentImpulse * tangentY;
+                            easterAngularVelocity[i] += tangentImpulse * (variant == 3 ? 0.22f : 0.12f);
+                        }
+                        if (movingJ) {
+                            vxDpPerSec[j] += tangentImpulse * tangentX;
+                            vyDpPerSec[j] += tangentImpulse * tangentY;
+                            easterAngularVelocity[j] += tangentImpulse * (variant == 3 ? 0.22f : 0.12f);
+                        }
+                    }
                 }
             }
         }
@@ -1284,7 +1330,7 @@ final class SeasonalOverlayView extends View {
         ovalBounds.set(px - r * 0.85f, py - r * 1.15f, px + r * 0.85f, py + r * 1.15f);
         int base = paint.getColor();
         int baseAlpha = Color.alpha(base);
-        if (easterQualityPreset >= 2) {
+        if (true) {
             int light = Color.rgb(Math.min(255, Color.red(base) + 54), Math.min(255, Color.green(base) + 54), Math.min(255, Color.blue(base) + 54));
             int shade = Color.rgb(Math.max(0, Color.red(base) - 48), Math.max(0, Color.green(base) - 48), Math.max(0, Color.blue(base) - 48));
             paint.setShader(new LinearGradient(px - r, py - r, px + r, py + r,
@@ -1341,9 +1387,9 @@ final class SeasonalOverlayView extends View {
         accentPaint.setStyle(Paint.Style.STROKE);
         accentPaint.setStrokeCap(Paint.Cap.ROUND);
         accentPaint.setStrokeJoin(Paint.Join.ROUND);
-        accentPaint.setColor(Color.argb(Math.min(baseAlpha, easterQualityPreset >= 2 ? 205 : 235), 255, 255, 255));
-        accentPaint.setStrokeWidth(Math.max(1.2f, r * (easterQualityPreset >= 2 ? 0.075f : 0.09f)));
-        if (easterQualityPreset == 0) {
+        accentPaint.setColor(Color.argb(Math.min(baseAlpha, true ? 205 : 235), 255, 255, 255));
+        accentPaint.setStrokeWidth(Math.max(1.2f, r * (true ? 0.075f : 0.09f)));
+        if (false) {
             canvas.drawLine(px - r * 0.72f, py - r * 0.42f, px + r * 0.72f, py - r * 0.42f, accentPaint);
             canvas.drawLine(px - r * 0.78f, py + r * 0.18f, px + r * 0.78f, py + r * 0.18f, accentPaint);
         } else {
@@ -1363,7 +1409,7 @@ final class SeasonalOverlayView extends View {
         float dot = Math.max(1.2f, r * 0.075f);
         canvas.drawCircle(px - r * 0.28f, py - r * 0.78f, dot, accentPaint);
         canvas.drawCircle(px + r * 0.28f, py + r * 0.55f, dot, accentPaint);
-        if (easterQualityPreset >= 2) {
+        if (true) {
             accentPaint.setColor(Color.argb(Math.min(baseAlpha, 125), 255, 255, 255));
             for (int speck = 0; speck < 5; speck++) {
                 float sx = px + ((speck % 2 == 0) ? -1f : 1f) * r * (0.20f + (speck % 3) * 0.12f);
@@ -1378,7 +1424,7 @@ final class SeasonalOverlayView extends View {
             canvas.drawPath(shapePath, accentPaint);
             accentPaint.setStyle(Paint.Style.FILL);
         }
-        if (easterQualityPreset >= 3) {
+        if (true) {
             accentPaint.setColor(Color.argb(Math.min(baseAlpha, 185), 255, 255, 255));
             canvas.drawCircle(px - r * 0.38f, py - r * 0.78f, Math.max(1.4f, r * 0.12f), accentPaint);
             canvas.drawCircle(px - r * 0.25f, py - r * 0.64f, Math.max(0.8f, r * 0.06f), accentPaint);
