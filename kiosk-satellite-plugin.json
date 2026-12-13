@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.80",
+  "version": "0.4.81",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -133,14 +133,14 @@
       "type": "select",
       "options": [
         "1 - Soft settle (control)",
-        "2 - Soft settle: gentle rocking",
-        "3 - Soft settle: balanced contacts",
-        "4 - Soft settle: minimal rocking",
-        "5 - Soft settle: damped rocking"
+        "2 - Soft settle: contact-driven spin",
+        "3 - Soft settle: reduced spin",
+        "4 - Soft settle: heavily damped spin",
+        "5 - Soft settle: near-zero free spin"
       ],
       "default": "1 - Soft settle (control)",
       "group": "Overlay controls",
-      "description": "Four conservative variations on the original ground-settling control. They vary egg rocking distance, rocking damping and contact response. These are physics comparisons, not a claim of full multi-layer pile support.",
+      "description": "Four variations on Soft settle that change how egg rotation is generated and damped: contact-driven, reduced, heavily damped, and near-zero free spin.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
