@@ -87,7 +87,6 @@ final class SeasonalOverlayView extends View {
     private long lastDrawMs = 0L;
     private SeasonMode mode = SeasonMode.SNOW;
     private float sizeScale = 1.0f;
-    private float balloonSizeScale = 1.0f;
     private boolean landingPileEnabled = false;
     private boolean leavesInitialising = false;
     private int activeParticleCount = 140;
@@ -254,8 +253,8 @@ final class SeasonalOverlayView extends View {
             ageSec[i] = 0f;
             balloonWaitForTop[i] = initialScatter;
             lifeSec[i] = balloonPopAfterSec <= 0f ? Float.MAX_VALUE : Math.max(5f, balloonPopAfterSec * (0.65f + rng.nextFloat() * 1.10f)) * lifetimeScale;
-            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f);
-            vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f);
+            vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * (8f + rng.nextFloat() * 10f) * driftSpeedScale;
+            vyDpPerSec[i] = -(22f + rng.nextFloat() * 18f) * fallSpeedScale;
             return;
         }
 
@@ -296,9 +295,6 @@ final class SeasonalOverlayView extends View {
         } else if (mode == SeasonMode.EASTER) {
             baseFall *= 0.45f;
             baseDrift *= 0.65f;
-        } else if (mode == SeasonMode.BIRTHDAY) {
-            baseFall *= 1.25f;
-            baseDrift *= 1.7f;
         }
         vxDpPerSec[i] = (rng.nextBoolean() ? 1f : -1f) * baseDrift;
         vyDpPerSec[i] = baseFall;
@@ -351,14 +347,6 @@ final class SeasonalOverlayView extends View {
         if (scale <= 0.1f) scale = 1.0f;
         if (Math.abs(this.sizeScale - scale) > 0.01f) {
             this.sizeScale = scale;
-            postInvalidateOnAnimation();
-        }
-    }
-
-    void setBalloonSizeScale(float scale) {
-        if (scale <= 0.1f) scale = 1.0f;
-        if (Math.abs(this.balloonSizeScale - scale) > 0.01f) {
-            this.balloonSizeScale = scale;
             postInvalidateOnAnimation();
         }
     }
@@ -1057,7 +1045,7 @@ final class SeasonalOverlayView extends View {
         if (mode == SeasonMode.EASTER) return r * 3.0f;
         if (mode == SeasonMode.LEAVES) return r * 1.35f;
         if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
-            return baseSizeDp[i] * 6.2f * balloonSizeScale * balloonTypeSizeScale * density;
+            return baseSizeDp[i] * 6.2f * balloonTypeSizeScale * density;
         }
         if (mode == SeasonMode.BIRTHDAY) return r * confettiSizeScale;
         return r;
