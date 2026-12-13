@@ -569,8 +569,12 @@ final class SeasonalOverlayView extends View {
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
+                        float impactVx = vxDpPerSec[i];
                         boolean landed = landingPileEnabled && settleOnBottomScatter(i, w, h);
                         if (landed) {
+                            // Landing detection clamps position and clears velocity;
+                            // restore horizontal impact speed for realistic roll/spin.
+                            vxDpPerSec[i] = impactVx;
                             // Let impact energy decide whether the egg rebounds. Each
                             // collision naturally loses energy instead of using a fixed
                             // preset-specific number of bounces.
@@ -587,13 +591,13 @@ final class SeasonalOverlayView extends View {
                                 easterSettled[i] = false;
                                 supportIndex[i] = -2;
                                 vyDpPerSec[i] = -reboundSpeed;
-                                vxDpPerSec[i] += easterAngularVelocity[i] * 0.035f
-                                    + (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 10f : 5f);
+                                vxDpPerSec[i] = impactVx * 0.65f;
                                 applyEasterTravelSpin(i);
                                 easterRollSec[i] = 0f;
                             } else {
                                 easterSettled[i] = true;
                                 lifeSec[i] = ageSec[i] + (9f + rng.nextFloat() * 7f) * lifetimeScale;
+                                applyEasterTravelSpin(i);
                                 vxDpPerSec[i] *= 0.12f;
                                 vyDpPerSec[i] = 0f;
                                 float eggRadius = effectiveRadiusPx(i);
@@ -601,7 +605,7 @@ final class SeasonalOverlayView extends View {
                                     // Only ground-supported eggs rock onto their sides.
                                     // Keep eggs resting on other eggs at their actual
                                     // support height instead of snapping them to the floor.
-                                    easterRollDirection[i] = vxDpPerSec[i] < 0f ? -1f : 1f;
+                                    easterRollDirection[i] = impactVx < 0f ? -1f : 1f;
                                     easterRollStartX[i] = x[i];
                                     float rollAngle = easterQualityPreset == 0 ? 72f + rng.nextFloat() * 18f
                                         : (easterQualityPreset == 1 ? 28f + rng.nextFloat() * 12f
@@ -970,8 +974,12 @@ final class SeasonalOverlayView extends View {
     // clockwise (positive canvas rotation), leftward motion counter-clockwise.
     // The rolling relation is omega = v / r, converted to degrees per second.
     private void applyEasterTravelSpin(int index) {
+        applyEasterTravelSpin(index, vxDpPerSec[index]);
+    }
+
+    private void applyEasterTravelSpin(int index, float horizontalSpeedDpPerSec) {
         float radiusDp = Math.max(1f, effectiveRadiusPx(index) / Math.max(0.1f, density));
-        float spinDegPerSec = (vxDpPerSec[index] / radiusDp) * 57.29578f;
+        float spinDegPerSec = (horizontalSpeedDpPerSec / radiusDp) * 57.29578f;
         easterAngularVelocity[index] = Math.max(-360f, Math.min(360f, spinDegPerSec));
     }
 
