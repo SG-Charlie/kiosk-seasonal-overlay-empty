@@ -197,12 +197,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
             Object easterQuality = settings.get("easterPhysicsModel");
-            easterQualityPreset = easterQuality instanceof String && ((String)easterQuality).startsWith("2") ? 1
-                : (easterQuality instanceof String && ((String)easterQuality).startsWith("3") ? 2
+            easterQualityPreset = easterQuality instanceof String && ((String)easterQuality).startsWith("5") ? 4
                 : (easterQuality instanceof String && ((String)easterQuality).startsWith("4") ? 3
+                : (easterQuality instanceof String && ((String)easterQuality).startsWith("3") ? 2
+                : (easterQuality instanceof String && ((String)easterQuality).startsWith("2") ? 1
                 : (easterQuality instanceof String && "Medium".equals(easterQuality) ? 1
                 : (easterQuality instanceof String && "High".equals(easterQuality) ? 2
-                : (easterQuality instanceof String && "Ultra".equals(easterQuality) ? 3 : 0)))));
+                : (easterQuality instanceof String && "Ultra".equals(easterQuality) ? 3 : 0))))));
             sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, readFloat(settings, "snowSizeScale", 0.5f, 0.25f, 1.5f));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
