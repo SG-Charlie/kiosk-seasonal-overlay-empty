@@ -233,6 +233,8 @@ final class SeasonalOverlayView extends View {
         }
 
         if (mode == SeasonMode.EASTER) {
+            paletteIndex[i] = rng.nextInt(8);
+            shapeVariant[i] = rng.nextInt(4);
             x[i] = 0.06f + rng.nextFloat() * 0.88f;
             y[i] = -0.12f;
             ageSec[i] = 0f;
@@ -1311,6 +1313,48 @@ final class SeasonalOverlayView extends View {
         canvas.drawOval(ovalBounds, paint);
         paint.setShader(null);
 
+        // Keep decorative bands and spots clipped to the egg silhouette so
+        // every design reads as painted onto a rounded shell.
+        canvas.save();
+        canvas.clipOval(ovalBounds);
+        int patternColor = Color.argb(Math.min(baseAlpha, 220),
+            Math.max(20, Color.red(base) - 70),
+            Math.max(20, Color.green(base) - 70),
+            Math.max(20, Color.blue(base) - 70));
+        accentPaint.setColor(patternColor);
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeCap(Paint.Cap.ROUND);
+        accentPaint.setStrokeWidth(Math.max(1.5f, r * 0.12f));
+        int pattern = shapeVariant[idx] % 4;
+        if (pattern == 0) {
+            canvas.drawLine(px - r, py - r * 0.34f, px + r, py - r * 0.34f, accentPaint);
+            canvas.drawLine(px - r, py + r * 0.34f, px + r, py + r * 0.34f, accentPaint);
+        } else if (pattern == 1) {
+            for (int row = -1; row <= 1; row++) {
+                for (int col = -1; col <= 1; col++) {
+                    canvas.drawCircle(px + col * r * 0.42f, py + row * r * 0.48f,
+                        Math.max(1.4f, r * 0.10f), accentPaint);
+                }
+            }
+        } else if (pattern == 2) {
+            for (int band = -1; band <= 1; band++) {
+                float bandY = py + band * r * 0.52f;
+                shapePath.reset();
+                shapePath.moveTo(px - r, bandY);
+                shapePath.cubicTo(px - r * 0.45f, bandY - r * 0.25f,
+                    px - r * 0.10f, bandY + r * 0.25f, px + r, bandY);
+                canvas.drawPath(shapePath, accentPaint);
+            }
+        } else {
+            for (int band = -1; band <= 1; band++) {
+                float bandY = py + band * r * 0.50f;
+                canvas.drawCircle(px, bandY, r * 0.22f, accentPaint);
+                canvas.drawCircle(px - r * 0.43f, bandY, r * 0.10f, accentPaint);
+                canvas.drawCircle(px + r * 0.43f, bandY, r * 0.10f, accentPaint);
+            }
+        }
+        canvas.restore();
+
         accentPaint.setStyle(Paint.Style.STROKE);
         accentPaint.setStrokeCap(Paint.Cap.ROUND);
         accentPaint.setStrokeJoin(Paint.Join.ROUND);
@@ -1440,10 +1484,16 @@ final class SeasonalOverlayView extends View {
                 if (slot == 1) return Color.rgb(138, 63, 235);
                 return Color.rgb(245, 240, 255);
             case EASTER:
-                if (slot == 0) return Color.rgb(248, 186, 218);
-                if (slot == 1) return Color.rgb(174, 230, 200);
-                if (slot == 2) return Color.rgb(188, 216, 255);
-                return Color.rgb(255, 238, 165);
+                switch (slot % 8) {
+                    case 0: return Color.rgb(255, 145, 184);
+                    case 1: return Color.rgb(65, 190, 205);
+                    case 2: return Color.rgb(255, 205, 72);
+                    case 3: return Color.rgb(166, 139, 235);
+                    case 4: return Color.rgb(245, 177, 125);
+                    case 5: return Color.rgb(118, 204, 151);
+                    case 6: return Color.rgb(105, 164, 232);
+                    default: return Color.rgb(246, 218, 155);
+                }
             case BIRTHDAY:
                 if (birthdayBalloon) {
                     switch (slot % 7) {
