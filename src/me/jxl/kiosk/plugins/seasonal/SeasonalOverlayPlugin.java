@@ -44,13 +44,12 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile float halloweenPumpkinScale = 1f, halloweenBatScale = 1f, halloweenGhostScale = 1f;
     private volatile float birthdayBalloonScale = 1f, birthdayConfettiScale = 1f;
     private volatile boolean balloonTopGatherEnabled = false;
-    private volatile float balloonPopAfterSec = 18f;
+    private volatile float balloonPopAfterSec = 45f;
     private volatile int fireworksQuality = 0;
     private volatile int snowStylePreset = 1;
     private volatile int snowQualityPreset = 0;
     private volatile int leavesQualityPreset = 0;
     private volatile boolean leavesBoundaryInteraction = true;
-    private volatile float balloonSizeScale = 1.0f;
     private volatile String calendarEntity = "";
     private volatile String subscribedCalendarEntity = "";
     private volatile SeasonalOverlayView.SeasonMode calendarSeason = SeasonalOverlayView.SeasonMode.NONE;
@@ -149,13 +148,21 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "newYear");
             loadModeSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
-            loadModeSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.SNOW, "snow");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.LEAVES, "leaves");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.HALLOWEEN, "halloween");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.EASTER, "easter");
             loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.FIREWORKS, "fireworks");
-            loadMotionSettings(settings, SeasonalOverlayView.SeasonMode.BIRTHDAY, "birthday");
+            Object birthdayQuality = settings.get("birthdayQualityPreset");
+            int birthdayQualityLevel = birthdayQuality instanceof String && "Medium".equals(birthdayQuality) ? 1
+                : (birthdayQuality instanceof String && "Low".equals(birthdayQuality) ? 2 : 0);
+            birthdayBalloons = birthdayQualityLevel == 0 ? 50 : (birthdayQualityLevel == 1 ? 35 : 20);
+            birthdayConfetti = birthdayQualityLevel == 0 ? 150 : (birthdayQualityLevel == 1 ? 100 : 50);
+            fallSpeeds.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, 1.8f);
+            driftSpeeds.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, 0.35f);
+            spawnIntervals.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, 1f);
+            particleLifetimes.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, 1f);
+            advancedEnabledByMode.put(SeasonalOverlayView.SeasonMode.BIRTHDAY, Boolean.FALSE);
             snowPileAttraction = 0.05f;
             Object leafQuality = settings.get("leavesQualityPreset");
             leavesQualityPreset = leafQuality instanceof String && "Medium".equals(leafQuality) ? 1
@@ -171,23 +178,18 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             halloweenPumpkins = readInt(settings, "halloweenPumpkins", 56, 0, 400);
             halloweenBats = readInt(settings, "halloweenBats", 42, 0, 400);
             halloweenGhosts = readInt(settings, "halloweenGhosts", 42, 0, 400);
-            birthdayBalloons = readInt(settings, "birthdayBalloons", 35, 0, 400);
-            birthdayConfetti = readInt(settings, "birthdayConfetti", 105, 0, 400);
             halloweenPumpkinScale = readFloat(settings, "halloweenPumpkinSize", 1f, 0.5f, 2f);
             halloweenBatScale = readFloat(settings, "halloweenBatSize", 1f, 0.5f, 2f);
             halloweenGhostScale = readFloat(settings, "halloweenGhostSize", 1f, 0.5f, 2f);
             birthdayBalloonScale = readFloat(settings, "birthdayBalloonSize", 1f, 0.5f, 2f);
             birthdayConfettiScale = readFloat(settings, "birthdayConfettiSize", 1f, 0.5f, 2f);
             balloonTopGatherEnabled = !Boolean.FALSE.equals(settings.get("balloonTopGatherEnabled"));
-            Object balloonLife = settings.get("balloonPopAfterSec");
-            balloonPopAfterSec = balloonLife instanceof Number ? Math.max(0f, Math.min(120f, ((Number) balloonLife).floatValue())) : 18f;
             Object quality = settings.get("newYearQualityPreset");
             if (quality instanceof String) fireworksQuality = "Medium".equals(quality) ? 1 : ("Low".equals(quality) ? 2 : 0);
             snowStylePreset = 1; // Crosswind is the fixed Snow baseline.
             Object snowQuality = settings.get("snowQualityPreset");
             snowQualityPreset = snowQuality instanceof String && "Medium".equals(snowQuality) ? 1 : (snowQuality instanceof String && "Low".equals(snowQuality) ? 2 : 0);
             particleLifetimes.put(SeasonalOverlayView.SeasonMode.SNOW, 0.9f);
-            balloonSizeScale = 1.0f;
             Object rules = settings.get("autoDateRules");
             autoDateRules = rules instanceof List ? (List<?>) rules : Collections.emptyList();
             Object calendar = settings.get("calendarEntity");
@@ -512,8 +514,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView view = activeView;
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
-        float bScale = balloonSizeScale;
-        boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(mode));
+        boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || (mode != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(mode)));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
         int pumpkins = Math.min(400, halloweenPumpkins);
@@ -533,7 +534,6 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             view.post(() -> {
                 view.setSeasonMode(mode);
                 view.setSizeScale(scale);
-                view.setBalloonSizeScale(bScale);
                 view.setLandingPileEnabled(pile);
                 view.setPileAttraction(pileAttraction);
                 if (mode == SeasonalOverlayView.SeasonMode.LEAVES) {
@@ -627,8 +627,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     SeasonalOverlayView view = new SeasonalOverlayView(context);
                     view.setSeasonMode(activeSeason);
                     view.setSizeScale(activeSizeScale);
-                    view.setBalloonSizeScale(balloonSizeScale);
-                    view.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(activeSeason)));
+                    view.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
                     view.setPileAttraction(snowPileAttraction);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) {
                         view.setLeavesPhysics();
@@ -654,8 +653,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         SeasonalOverlayView sv = (SeasonalOverlayView) view;
                         sv.setSeasonMode(activeSeason);
                         sv.setSizeScale(activeSizeScale);
-                        sv.setBalloonSizeScale(balloonSizeScale);
-                        sv.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || Boolean.TRUE.equals(landingByMode.get(activeSeason)));
+                        sv.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
                         sv.setPileAttraction(snowPileAttraction);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) {
                             sv.setLeavesPhysics();
