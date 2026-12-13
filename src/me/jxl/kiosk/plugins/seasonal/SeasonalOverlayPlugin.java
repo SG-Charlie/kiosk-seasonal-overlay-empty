@@ -358,7 +358,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     }
 
     private float parseSizeScale(Object val) {
-        if (val instanceof Number) return Math.max(0.5f, Math.min(2f, ((Number) val).floatValue()));
+        if (val instanceof Number) return Math.max(0.5f, Math.min(5f, ((Number) val).floatValue()));
         if (val instanceof String) {
             String s = ((String) val).trim();
             if ("Small".equalsIgnoreCase(s)) return 0.72f;
