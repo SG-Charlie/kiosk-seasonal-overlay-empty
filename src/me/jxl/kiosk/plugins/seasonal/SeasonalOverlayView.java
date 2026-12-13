@@ -564,11 +564,14 @@ final class SeasonalOverlayView extends View {
                             // Let impact energy decide whether the egg rebounds. Each
                             // collision naturally loses energy instead of using a fixed
                             // preset-specific number of bounces.
-                            float restitution = easterQualityPreset == 0 ? 0.08f
-                                : (easterQualityPreset == 1 ? 0.15f
-                                : (easterQualityPreset == 2 ? 0.24f : 0.32f));
+                            // Eggs should lose most of their energy on contact. The
+                            // previous high restitution kept the pile lively but made
+                            // eggs pogo repeatedly instead of settling into it.
+                            float restitution = easterQualityPreset == 0 ? 0.04f
+                                : (easterQualityPreset == 1 ? 0.07f
+                                : (easterQualityPreset == 2 ? 0.10f : 0.12f));
                             float reboundSpeed = impactSpeed * restitution;
-                            if (reboundSpeed > (easterQualityPreset == 0 ? 24f : 15f)) {
+                            if (reboundSpeed > (easterQualityPreset == 0 ? 34f : 30f)) {
                                 settled[i] = false;
                                 easterSettled[i] = false;
                                 supportIndex[i] = -2;
@@ -580,12 +583,21 @@ final class SeasonalOverlayView extends View {
                             } else {
                                 easterSettled[i] = true;
                                 lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
-                                easterRollDirection[i] = vxDpPerSec[i] < 0f ? -1f : 1f;
-                                easterTargetTilt[i] = easterRollDirection[i] * (72f + rng.nextFloat() * 18f);
-                                easterRollSec[i] = easterQualityPreset >= 2 ? 1.45f : 1.1f;
-                                vxDpPerSec[i] *= 0.35f;
+                                vxDpPerSec[i] *= 0.12f;
+                                vyDpPerSec[i] = 0f;
                                 float eggRadius = effectiveRadiusPx(i);
-                                y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
+                                if (supportIndex[i] < 0) {
+                                    // Only ground-supported eggs rock onto their sides.
+                                    // Keep eggs resting on other eggs at their actual
+                                    // support height instead of snapping them to the floor.
+                                    easterRollDirection[i] = vxDpPerSec[i] < 0f ? -1f : 1f;
+                                    easterTargetTilt[i] = easterRollDirection[i] * (72f + rng.nextFloat() * 18f);
+                                    easterRollSec[i] = easterQualityPreset >= 2 ? 0.95f : 0.75f;
+                                    y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
+                                } else {
+                                    easterRollSec[i] = 0f;
+                                    easterAngularVelocity[i] *= 0.12f;
+                                }
                             }
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
@@ -815,9 +827,11 @@ final class SeasonalOverlayView extends View {
     // nudge and wake eggs that were already resting in the pile.
     private void resolveEasterEggCollisions(int w, int h) {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
-        float restitution = easterQualityPreset == 0 ? 0.04f
-            : (easterQualityPreset == 1 ? 0.10f
-            : (easterQualityPreset == 2 ? 0.18f : 0.26f));
+        // Egg-to-egg impacts are deliberately damped so the pile absorbs
+        // incoming energy instead of continually waking already-resting eggs.
+        float restitution = easterQualityPreset == 0 ? 0.02f
+            : (easterQualityPreset == 1 ? 0.035f
+            : (easterQualityPreset == 2 ? 0.05f : 0.065f));
         for (int i = 0; i < activeParticleCount; i++) {
             if (easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
             float ri = effectiveRadiusPx(i) * 0.73f;
@@ -857,11 +871,11 @@ final class SeasonalOverlayView extends View {
                     float spinKick = tangentSpeed * (easterQualityPreset >= 2 ? 0.42f : 0.20f);
                     easterAngularVelocity[i] -= spinKick * invI;
                     easterAngularVelocity[j] += spinKick * invJ;
-                    if (fixedI && Math.abs(impulse) > 10f) {
+                    if (fixedI && Math.abs(impulse) > 32f) {
                         settled[i] = false; easterSettled[i] = false;
                         supportIndex[i] = -2; easterRollSec[i] = 0f;
                     }
-                    if (fixedJ && Math.abs(impulse) > 10f) {
+                    if (fixedJ && Math.abs(impulse) > 32f) {
                         settled[j] = false; easterSettled[j] = false;
                         supportIndex[j] = -2; easterRollSec[j] = 0f;
                     }
