@@ -3,6 +3,8 @@ package me.jxl.kiosk.plugins.seasonal;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -123,6 +125,8 @@ final class SeasonalOverlayView extends View {
     private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
     private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
     private final float[] easterRollDirection = new float[PARTICLE_COUNT];
+    private final int[] easterBounceCount = new int[PARTICLE_COUNT];
+    private int easterQualityPreset = 0;
     SeasonalOverlayView(Context context) {
         super(context);
         density = Math.max(1f, context.getResources().getDisplayMetrics().density);
@@ -218,6 +222,7 @@ final class SeasonalOverlayView extends View {
         easterAngularVelocity[i] = 0f;
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
+        easterBounceCount[i] = 0;
         if (mode == SeasonMode.LEAVES) { shapeVariant[i] = rng.nextInt(5); settledLeafAngleDeg[i] = 0f; }
         if (mode == SeasonMode.FIREWORKS) {
             ageSec[i] = 99f;
@@ -369,6 +374,14 @@ final class SeasonalOverlayView extends View {
     }
     void setFireworksQuality(int quality) {
         fireworksQuality = Math.max(0, Math.min(2, quality));
+        postInvalidateOnAnimation();
+    }
+    void setEasterQualityPreset(int quality) {
+        int safe = Math.max(0, Math.min(3, quality));
+        if (easterQualityPreset != safe) {
+            easterQualityPreset = safe;
+            for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
+        }
         postInvalidateOnAnimation();
     }
     void setHalloweenMix(int pumpkins, int bats, int ghosts) {
@@ -537,17 +550,34 @@ final class SeasonalOverlayView extends View {
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
-                        if (landingPileEnabled && settleOnBottomScatter(i, w, h)) {
-                            easterSettled[i] = true;
-                            lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
-                            easterTiltDeg[i] = 0f;
-                            easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
-                            easterTargetTilt[i] = easterRollDirection[i] * (90f + rng.nextFloat() * 10f);
-                            easterAngularVelocity[i] = 0f;
-                            easterRollSec[i] = 1f;
-                            vxDpPerSec[i] = 0f;
-                            float eggRadius = effectiveRadiusPx(i);
-                            y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
+                        boolean landed = landingPileEnabled && (easterQualityPreset >= 2
+                            ? settleOnPile(i, w, h, 1.8f)
+                            : settleOnBottomScatter(i, w, h));
+                        if (landed) {
+                            int bounceLimit = easterQualityPreset == 0 ? 0 : (easterQualityPreset == 1 ? 1 : (easterQualityPreset == 2 ? 2 : 3));
+                            if (easterBounceCount[i] < bounceLimit) {
+                                easterBounceCount[i]++;
+                                settled[i] = false;
+                                easterSettled[i] = false;
+                                supportIndex[i] = -2;
+                                float restitution = easterQualityPreset == 1 ? 0.16f : (easterQualityPreset == 2 ? 0.27f : 0.36f);
+                                float impact = Math.max(18f, Math.abs(vyDpPerSec[i]));
+                                vyDpPerSec[i] = -impact * restitution;
+                                vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * (easterQualityPreset == 3 ? 14f : 7f);
+                                easterTiltDeg[i] = 0f;
+                                easterRollSec[i] = 0f;
+                            } else {
+                                easterSettled[i] = true;
+                                lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
+                                easterTiltDeg[i] = 0f;
+                                easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
+                                easterTargetTilt[i] = easterRollDirection[i] * (90f + rng.nextFloat() * 10f);
+                                easterAngularVelocity[i] = 0f;
+                                easterRollSec[i] = easterQualityPreset >= 2 ? 1.35f : 1f;
+                                vxDpPerSec[i] = 0f;
+                                float eggRadius = effectiveRadiusPx(i);
+                                y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
+                            }
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
                         }
@@ -1201,15 +1231,66 @@ final class SeasonalOverlayView extends View {
             + Math.pow(0.85f * r * Math.cos(angleRadians), 2));
         canvas.rotate(eggAngle, px, py + supportRadius);
         ovalBounds.set(px - r * 0.85f, py - r * 1.15f, px + r * 0.85f, py + r * 1.15f);
+        int base = paint.getColor();
+        int baseAlpha = Color.alpha(base);
+        if (easterQualityPreset >= 2) {
+            int light = Color.rgb(Math.min(255, Color.red(base) + 54), Math.min(255, Color.green(base) + 54), Math.min(255, Color.blue(base) + 54));
+            int shade = Color.rgb(Math.max(0, Color.red(base) - 48), Math.max(0, Color.green(base) - 48), Math.max(0, Color.blue(base) - 48));
+            paint.setShader(new LinearGradient(px - r, py - r, px + r, py + r,
+                new int[] { light, base, shade }, null, Shader.TileMode.CLAMP));
+        }
         canvas.drawOval(ovalBounds, paint);
+        paint.setShader(null);
 
-        int prev = paint.getColor();
-        accentPaint.setColor(Color.argb(235, 255, 255, 255));
-        canvas.drawLine(px - r * 0.72f, py - r * 0.42f, px + r * 0.72f, py - r * 0.42f, accentPaint);
-        canvas.drawLine(px - r * 0.78f, py + r * 0.18f, px + r * 0.78f, py + r * 0.18f, accentPaint);
-        canvas.drawCircle(px - r * 0.28f, py - r * 0.72f, Math.max(1.5f, r * 0.10f), accentPaint);
-        canvas.drawCircle(px + r * 0.28f, py + r * 0.52f, Math.max(1.5f, r * 0.10f), accentPaint);
-        paint.setColor(prev);
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeCap(Paint.Cap.ROUND);
+        accentPaint.setStrokeJoin(Paint.Join.ROUND);
+        accentPaint.setColor(Color.argb(Math.min(baseAlpha, easterQualityPreset >= 2 ? 205 : 235), 255, 255, 255));
+        accentPaint.setStrokeWidth(Math.max(1.2f, r * (easterQualityPreset >= 2 ? 0.075f : 0.09f)));
+        if (easterQualityPreset == 0) {
+            canvas.drawLine(px - r * 0.72f, py - r * 0.42f, px + r * 0.72f, py - r * 0.42f, accentPaint);
+            canvas.drawLine(px - r * 0.78f, py + r * 0.18f, px + r * 0.78f, py + r * 0.18f, accentPaint);
+        } else {
+            shapePath.reset();
+            shapePath.moveTo(px - r * 0.72f, py - r * 0.42f);
+            shapePath.lineTo(px - r * 0.38f, py - r * 0.60f);
+            shapePath.lineTo(px, py - r * 0.42f);
+            shapePath.lineTo(px + r * 0.38f, py - r * 0.60f);
+            shapePath.lineTo(px + r * 0.72f, py - r * 0.42f);
+            canvas.drawPath(shapePath, accentPaint);
+            canvas.drawLine(px - r * 0.76f, py + r * 0.22f, px - r * 0.38f, py + r * 0.06f, accentPaint);
+            canvas.drawLine(px - r * 0.38f, py + r * 0.06f, px, py + r * 0.22f, accentPaint);
+            canvas.drawLine(px, py + r * 0.22f, px + r * 0.38f, py + r * 0.06f, accentPaint);
+            canvas.drawLine(px + r * 0.38f, py + r * 0.06f, px + r * 0.76f, py + r * 0.22f, accentPaint);
+        }
+        accentPaint.setStyle(Paint.Style.FILL);
+        float dot = Math.max(1.2f, r * 0.075f);
+        canvas.drawCircle(px - r * 0.28f, py - r * 0.78f, dot, accentPaint);
+        canvas.drawCircle(px + r * 0.28f, py + r * 0.55f, dot, accentPaint);
+        if (easterQualityPreset >= 2) {
+            accentPaint.setColor(Color.argb(Math.min(baseAlpha, 125), 255, 255, 255));
+            for (int speck = 0; speck < 5; speck++) {
+                float sx = px + ((speck % 2 == 0) ? -1f : 1f) * r * (0.20f + (speck % 3) * 0.12f);
+                float sy = py + r * (-0.12f + speck * 0.075f);
+                canvas.drawCircle(sx, sy, Math.max(0.7f, r * 0.035f), accentPaint);
+            }
+            accentPaint.setStyle(Paint.Style.STROKE);
+            accentPaint.setStrokeWidth(Math.max(1f, r * 0.055f));
+            shapePath.reset();
+            shapePath.moveTo(px - r * 0.42f, py - r * 0.94f);
+            shapePath.cubicTo(px - r * 0.18f, py - r * 1.08f, px + r * 0.10f, py - r * 1.08f, px + r * 0.38f, py - r * 0.90f);
+            canvas.drawPath(shapePath, accentPaint);
+            accentPaint.setStyle(Paint.Style.FILL);
+        }
+        if (easterQualityPreset >= 3) {
+            accentPaint.setColor(Color.argb(Math.min(baseAlpha, 185), 255, 255, 255));
+            canvas.drawCircle(px - r * 0.38f, py - r * 0.78f, Math.max(1.4f, r * 0.12f), accentPaint);
+            canvas.drawCircle(px - r * 0.25f, py - r * 0.64f, Math.max(0.8f, r * 0.06f), accentPaint);
+            accentPaint.setStyle(Paint.Style.STROKE);
+            accentPaint.setStrokeWidth(Math.max(0.8f, r * 0.045f));
+            canvas.drawOval(px - r * 0.57f, py - r * 0.16f, px + r * 0.57f, py + r * 0.03f, accentPaint);
+            accentPaint.setStyle(Paint.Style.FILL);
+        }
         canvas.restore();
     }
 
