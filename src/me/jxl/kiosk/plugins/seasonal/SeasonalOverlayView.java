@@ -954,7 +954,7 @@ final class SeasonalOverlayView extends View {
         // Other eggs can load the shell away from the floor contact. Include
         // their off-centre normal forces in the same torque balance instead
         // of allowing the floor-only torque to roll through an upper support.
-        angularAccelerationRad += easterNeighbourContactTorque(index, w, h, a, b)
+        angularAccelerationRad += easterNeighbourContactTorque(index, w, h, a, b, dt)
             / Math.max(1f, inertiaPerMass);
         float angularAccelerationDeg = angularAccelerationRad * 57.29578f;
 
@@ -998,7 +998,7 @@ final class SeasonalOverlayView extends View {
     // point in the neighbour direction; force acts in the opposite direction.
     // Only settled neighbours contribute sustained support loads here. Moving
     // impacts continue to be handled by the collision impulse solver.
-    private float easterNeighbourContactTorque(int index, int w, int h, float a, float b) {
+    private float easterNeighbourContactTorque(int index, int w, int h, float a, float b, float dt) {
         float torque = 0f;
         float cx = x[index] * w;
         float cy = y[index] * h;
@@ -1049,7 +1049,7 @@ final class SeasonalOverlayView extends View {
             // so several contacts cannot inject unbounded angular energy.
             float force = Math.min(load, load * Math.max(0f, -ny));
             // Static/near-static shell friction resists continued rotation.
-            easterAngularVelocity[index] *= Math.max(0f, 1f - 2.0f * 0.25f);
+            easterAngularVelocity[index] *= Math.max(0f, 1f - 2.0f * dt);
             float fx = -nx * force;
             float fy = -ny * force;
             torque += rx * fy - ry * fx;
