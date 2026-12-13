@@ -128,7 +128,7 @@
       "description": "Particle size multiplier."
     },
     {
-      "key": "easterQualityPreset",
+      "key": "easterPhysicsModel",
       "title": "Egg physics test",
       "type": "select",
       "options": [
