@@ -127,6 +127,7 @@ final class SeasonalOverlayView extends View {
     private final float[] easterRollStartX = new float[PARTICLE_COUNT];
     private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
     private final float[] easterSpinFriction = new float[PARTICLE_COUNT];
+    private final boolean[] easterGroundContact = new boolean[PARTICLE_COUNT];
     private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
     private final float[] easterRollDirection = new float[PARTICLE_COUNT];
     private final int[] easterBounceCount = new int[PARTICLE_COUNT];
@@ -225,6 +226,7 @@ final class SeasonalOverlayView extends View {
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
+        easterGroundContact[i] = false;
         easterRollStartX[i] = 0f;
         // Preserve a little independent spin at spawn; surface contact, not
         // arbitrary airborne damping, is what should bring it to rest.
@@ -564,76 +566,45 @@ final class SeasonalOverlayView extends View {
                         if (easterFadeSec[i] >= 1.8f) { resetParticle(i, false); continue; }
                     }
                     if (!settled[i]) {
-                        vyDpPerSec[i] += 185f * fallSpeedScale * dt;
-                        vxDpPerSec[i] *= (1f - 0.28f * dt);
-                        easterTiltDeg[i] += easterAngularVelocity[i] * dt;
-                        easterAngularVelocity[i] *= Math.max(0f, 1f - easterSpinFriction[i] * 0.12f * dt);
-                        x[i] += (vxDpPerSec[i] * density * dt) / w;
-                        y[i] += (vyDpPerSec[i] * density * dt) / h;
-                        float impactSpeed = Math.abs(vyDpPerSec[i]);
-                        float impactVx = vxDpPerSec[i];
-                        boolean landed = landingPileEnabled && settleEasterOnGround(i, w, h);
-                        if (landed) {
-                            // Landing detection clamps position and clears velocity;
-                            // restore horizontal impact speed for realistic roll/spin.
-                            vxDpPerSec[i] = impactVx;
-                            // Let impact energy decide whether the egg rebounds. Each
-                            // collision naturally loses energy instead of using a fixed
-                            // preset-specific number of bounces.
-                            // Eggs should lose most of their energy on contact. The
-                            // previous high restitution kept the pile lively but made
-                            // eggs pogo repeatedly instead of settling into it.
-                            float restitution = easterQualityPreset == 0 ? 0.04f
-                                : (easterQualityPreset == 1 ? 0.025f
-                                : (easterQualityPreset == 2 ? 0.035f
-                                : (easterQualityPreset == 3 ? 0.018f : 0.028f)));
-                            float reboundSpeed = impactSpeed * restitution;
-                            if (reboundSpeed > (easterQualityPreset == 0 ? 34f : 24f)) {
-                                settled[i] = false;
-                                easterSettled[i] = false;
-                                supportIndex[i] = -2;
-                                vyDpPerSec[i] = -reboundSpeed;
-                                vxDpPerSec[i] = impactVx * 0.65f;
-                                applyEasterTravelSpin(i);
-                                easterRollSec[i] = 0f;
-                            } else {
-                                easterSettled[i] = true;
-                                lifeSec[i] = ageSec[i] + (9f + rng.nextFloat() * 7f) * lifetimeScale;
-                                applyEasterTravelSpin(i);
-                                vxDpPerSec[i] *= 0.12f;
-                                vyDpPerSec[i] = 0f;
-                                easterRollSec[i] = 0f;
-                                if (supportIndex[i] >= 0) {
-                                    // A stationary egg is a high-friction support:
-                                    // remove residual spin instead of letting the
-                                    // supported egg rotate independently.
-                                    easterAngularVelocity[i] = 0f;
+                        if (easterGroundContact[i]) {
+                            updateEasterGroundRoll(i, w, h, dt);
+                        } else {
+                            vyDpPerSec[i] += 185f * fallSpeedScale * dt;
+                            vxDpPerSec[i] *= (1f - 0.28f * dt);
+                            easterTiltDeg[i] += easterAngularVelocity[i] * dt;
+                            easterAngularVelocity[i] *= Math.max(0f, 1f - easterSpinFriction[i] * 0.12f * dt);
+                            x[i] += (vxDpPerSec[i] * density * dt) / w;
+                            y[i] += (vyDpPerSec[i] * density * dt) / h;
+                            float impactSpeed = Math.abs(vyDpPerSec[i]);
+                            float impactVx = vxDpPerSec[i];
+                            boolean landed = landingPileEnabled && settleEasterOnGround(i, w, h);
+                            if (landed) {
+                                float restitution = easterQualityPreset == 0 ? 0.04f
+                                    : (easterQualityPreset == 1 ? 0.025f
+                                    : (easterQualityPreset == 2 ? 0.035f
+                                    : (easterQualityPreset == 3 ? 0.018f : 0.028f)));
+                                float reboundSpeed = impactSpeed * restitution;
+                                if (reboundSpeed > (easterQualityPreset == 0 ? 34f : 24f)) {
+                                    vyDpPerSec[i] = -reboundSpeed;
+                                    vxDpPerSec[i] = impactVx * 0.65f;
+                                    easterGroundContact[i] = false;
+                                    applyEasterTravelSpin(i);
                                 } else {
-                                    // Ground contact preserves the actual impact angle.
-                                    // Rolling is driven only by incoming horizontal speed
-                                    // and then dissipates through ground friction.
-                                    applyEasterTravelSpin(i, impactVx * 0.12f);
+                                    // Do not freeze a floor landing. Keep the body dynamic
+                                    // and let gravity acting about the offset ellipse contact
+                                    // point create the roll toward its stable side.
+                                    easterGroundContact[i] = true;
+                                    easterSettled[i] = false;
+                                    settled[i] = false;
+                                    supportIndex[i] = -1;
+                                    vyDpPerSec[i] = 0f;
+                                    vxDpPerSec[i] = impactVx;
+                                    lifeSec[i] = ageSec[i] + (9f + rng.nextFloat() * 7f) * lifetimeScale;
+                                    updateEasterGroundRoll(i, w, h, dt);
                                 }
+                            } else if (y[i] > 1.08f) {
+                                resetParticle(i, false);
                             }
-                        } else if (y[i] > 1.08f) {
-                            resetParticle(i, false);
-                        }
-                    } else if (settled[i] && supportIndex[i] < 0) {
-                        // Ground-supported eggs can make a small physically driven
-                        // roll after impact. No target angle or artificial spring:
-                        // angular momentum decays under contact friction.
-                        float previousTilt = easterTiltDeg[i];
-                        easterTiltDeg[i] += easterAngularVelocity[i] * dt;
-                        easterAngularVelocity[i] *= Math.max(0f, 1f - 7.5f * dt);
-                        vxDpPerSec[i] *= Math.max(0f, 1f - 4.0f * dt);
-                        x[i] += (vxDpPerSec[i] * density * dt) / Math.max(1f, w);
-                        float eggRadius = effectiveRadiusPx(i);
-                        float supportRadius = easterGroundSupportRadius(i);
-                        y[i] = 1f - supportRadius / Math.max(1f, h);
-                        if (Math.abs(easterAngularVelocity[i]) < 0.8f
-                                && Math.abs(vxDpPerSec[i]) < 0.8f) {
-                            easterAngularVelocity[i] = 0f;
-                            vxDpPerSec[i] = 0f;
                         }
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
@@ -943,9 +914,59 @@ final class SeasonalOverlayView extends View {
         x[index] = Math.max(rx, Math.min(1f - rx, x[index]));
         y[index] = 1f - supportRadius / Math.max(1f, h);
         vyDpPerSec[index] = 0f;
-        settled[index] = true;
         supportIndex[index] = -1;
         return true;
+    }
+
+    // Gravity acts through the egg centre of mass, not through the floor
+    // contact. For a tilted ellipse this creates a torque about the support
+    // point, driving an unsupported egg away from the unstable upright pose.
+    private void updateEasterGroundRoll(int index, int w, int h, float dt) {
+        float angle = (float)Math.toRadians(easterTiltDeg[index]);
+        float sin = (float)Math.sin(angle);
+        float cos = (float)Math.cos(angle);
+        float a = effectiveRadiusPx(index) * 0.85f;
+        float b = effectiveRadiusPx(index) * 1.15f;
+        float support = easterGroundSupportRadius(index);
+        float contactX = ((a * a) - (b * b)) * sin * cos / Math.max(1f, support);
+        float inertiaPerMass = 0.5f * (a * a + b * b);
+        float gravityPx = 185f * fallSpeedScale * density;
+        float angularAccelerationRad = -(gravityPx * contactX) / Math.max(1f, inertiaPerMass);
+        float angularAccelerationDeg = angularAccelerationRad * 57.29578f;
+
+        // Floor friction dissipates energy, but does not prescribe a target angle.
+        easterAngularVelocity[index] += angularAccelerationDeg * dt;
+        float rollingDamping = easterQualityPreset == 3 ? 2.8f : 1.9f;
+        easterAngularVelocity[index] *= Math.max(0f, 1f - rollingDamping * dt);
+        easterTiltDeg[index] += easterAngularVelocity[index] * dt;
+
+        float supportDp = support / Math.max(0.1f, density);
+        float omegaRad = easterAngularVelocity[index] * 0.017453292f;
+        vxDpPerSec[index] = omegaRad * supportDp;
+        x[index] += (vxDpPerSec[index] * density * dt) / Math.max(1f, w);
+        float horizontalRadius = easterEllipseProjection(index, 1f, 0f);
+        float rx = horizontalRadius / Math.max(1f, w);
+        x[index] = Math.max(rx, Math.min(1f - rx, x[index]));
+        y[index] = 1f - easterGroundSupportRadius(index) / Math.max(1f, h);
+
+        // Only park it once it has reached the low-energy, broad-side-up
+        // equilibrium. An upright or steeply tilted egg is never frozen here.
+        float halfTurn = ((easterTiltDeg[index] % 180f) + 180f) % 180f;
+        float distanceFromSide = Math.min(Math.abs(halfTurn - 90f),
+            Math.min(halfTurn, 180f - halfTurn));
+        if (distanceFromSide < 9f && Math.abs(easterAngularVelocity[index]) < 5f) {
+            easterRestSec[index] += dt;
+            if (easterRestSec[index] > 0.45f) {
+                easterGroundContact[index] = false;
+                settled[index] = true;
+                easterSettled[index] = true;
+                easterAngularVelocity[index] = 0f;
+                vxDpPerSec[index] = 0f;
+                vyDpPerSec[index] = 0f;
+            }
+        } else {
+            easterRestSec[index] = 0f;
+        }
     }
 
     // Preserve the existing three-argument entry point for Easter and Halloween.
