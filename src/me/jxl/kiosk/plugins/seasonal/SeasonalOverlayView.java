@@ -1008,8 +1008,12 @@ final class SeasonalOverlayView extends View {
         float load = 185f * fallSpeedScale * density * 0.75f;
 
         for (int j = 0; j < activeParticleCount; j++) {
-            if (j == index || !settled[j] || easterFading[j]
+            if (j == index || easterFading[j]
                     || easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
+            // A slow-moving egg can still be a load-bearing contact during
+            // a brief pause in the pile; fast impacts are handled separately.
+            if (!settled[j] && (Math.abs(vxDpPerSec[j]) > 18f
+                    || Math.abs(vyDpPerSec[j]) > 18f)) continue;
             float dx = x[j] * w - cx;
             float dy = y[j] * h - cy;
             float distance = (float)Math.sqrt(dx * dx + dy * dy);
@@ -1044,6 +1048,8 @@ final class SeasonalOverlayView extends View {
             // supported load by its vertical component, and cap per neighbour
             // so several contacts cannot inject unbounded angular energy.
             float force = Math.min(load, load * Math.max(0f, -ny));
+            // Static/near-static shell friction resists continued rotation.
+            easterAngularVelocity[index] *= Math.max(0f, 1f - 2.0f * 0.25f);
             float fx = -nx * force;
             float fy = -ny * force;
             torque += rx * fy - ry * fx;
