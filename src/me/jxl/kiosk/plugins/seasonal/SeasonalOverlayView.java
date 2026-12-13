@@ -124,6 +124,7 @@ final class SeasonalOverlayView extends View {
     private final float[] easterSpawnDelaySec = new float[PARTICLE_COUNT];
     private final float[] easterTiltDeg = new float[PARTICLE_COUNT];
     private final float[] easterRollSec = new float[PARTICLE_COUNT];
+    private final float[] easterRollStartX = new float[PARTICLE_COUNT];
     private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
     private final float[] easterSpinFriction = new float[PARTICLE_COUNT];
     private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
@@ -224,6 +225,7 @@ final class SeasonalOverlayView extends View {
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
+        easterRollStartX[i] = 0f;
         easterAngularVelocity[i] = (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 150f : 85f);
         easterSpinFriction[i] = 1.8f + rng.nextFloat() * 1.8f;
         easterTargetTilt[i] = 90f;
@@ -565,9 +567,7 @@ final class SeasonalOverlayView extends View {
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
-                        boolean landed = landingPileEnabled && (easterQualityPreset == 0
-                            ? settleOnBottomScatter(i, w, h)
-                            : settleOnPile(i, w, h, 1.8f));
+                        boolean landed = landingPileEnabled && settleOnBottomScatter(i, w, h);
                         if (landed) {
                             // Let impact energy decide whether the egg rebounds. Each
                             // collision naturally loses energy instead of using a fixed
@@ -600,8 +600,14 @@ final class SeasonalOverlayView extends View {
                                     // Keep eggs resting on other eggs at their actual
                                     // support height instead of snapping them to the floor.
                                     easterRollDirection[i] = vxDpPerSec[i] < 0f ? -1f : 1f;
-                                    easterTargetTilt[i] = easterRollDirection[i] * (72f + rng.nextFloat() * 18f);
-                                    easterRollSec[i] = easterQualityPreset >= 2 ? 0.95f : 0.75f;
+                                    easterRollStartX[i] = x[i];
+                                    float rollAngle = easterQualityPreset == 0 ? 72f + rng.nextFloat() * 18f
+                                        : (easterQualityPreset == 1 ? 28f + rng.nextFloat() * 12f
+                                        : (easterQualityPreset == 2 ? 38f + rng.nextFloat() * 12f
+                                        : (easterQualityPreset == 3 ? 22f + rng.nextFloat() * 10f
+                                        : 32f + rng.nextFloat() * 12f)));
+                                    easterTargetTilt[i] = easterRollDirection[i] * rollAngle;
+                                    easterRollSec[i] = easterQualityPreset == 0 ? 0.75f : 0.55f;
                                     y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
                                 } else {
                                     easterRollSec[i] = 0f;
@@ -614,20 +620,34 @@ final class SeasonalOverlayView extends View {
                     } else if (easterRollSec[i] > 0f) {
                         // Damped rotational spring: fall upright, roll past horizontal,
                         // then rock back and settle exactly on the egg's long side.
-                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * 38f
-                            - easterAngularVelocity[i] * 9.5f;
+                        float rollStiffness = easterQualityPreset == 0 ? 38f
+                            : (easterQualityPreset == 1 ? 18f
+                            : (easterQualityPreset == 2 ? 24f
+                            : (easterQualityPreset == 3 ? 14f : 20f)));
+                        float rollDamping = easterQualityPreset == 0 ? 9.5f
+                            : (easterQualityPreset == 1 ? 11f
+                            : (easterQualityPreset == 2 ? 12f
+                            : (easterQualityPreset == 3 ? 13f : 12f)));
+                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * rollStiffness
+                            - easterAngularVelocity[i] * rollDamping;
                         easterAngularVelocity[i] += angularAcceleration * dt;
                         float previousTilt = easterTiltDeg[i];
                         easterTiltDeg[i] += easterAngularVelocity[i] * dt;
                         float deltaRadians = (float) Math.toRadians(easterTiltDeg[i] - previousTilt);
                         float eggRadius = effectiveRadiusPx(i);
                         float rollTravelScale = easterQualityPreset == 0 ? 1f
-                            : (easterQualityPreset == 1 ? 0.18f
-                            : (easterQualityPreset == 2 ? 0.32f
-                            : (easterQualityPreset == 3 ? 0.24f : 0.12f)));
+                            : (easterQualityPreset == 1 ? 0.12f
+                            : (easterQualityPreset == 2 ? 0.20f
+                            : (easterQualityPreset == 3 ? 0.08f : 0.16f)));
                         float rollDeltaX = easterRollDirection[i] * eggRadius * deltaRadians * rollTravelScale;
-                        float maxRollStep = Math.max(0.35f, eggRadius * 0.035f);
-                        rollDeltaX = Math.max(-maxRollStep, Math.min(maxRollStep, rollDeltaX));
+                        float maxTotalTravel = eggRadius * (easterQualityPreset == 0 ? 1f
+                            : (easterQualityPreset == 1 ? 0.10f
+                            : (easterQualityPreset == 2 ? 0.18f
+                            : (easterQualityPreset == 3 ? 0.06f : 0.14f))));
+                        float currentTravelPx = (x[i] - easterRollStartX[i]) * w;
+                        float remainingTravelPx = maxTotalTravel - Math.abs(currentTravelPx);
+                        if (remainingTravelPx <= 0f) rollDeltaX = 0f;
+                        else rollDeltaX = Math.max(-remainingTravelPx, Math.min(remainingTravelPx, rollDeltaX));
                         x[i] += rollDeltaX / Math.max(1f, w);
                         float angleRadians = (float) Math.toRadians(easterTiltDeg[i]);
                         float supportRadius = (float) Math.sqrt(
