@@ -118,6 +118,8 @@ final class SeasonalOverlayView extends View {
     private final float[] nextFireworkDelaySec = new float[] {1.65f, 1.35f};
     private int fireworksQuality = 0;
     private final boolean[] easterSettled = new boolean[PARTICLE_COUNT];
+    private final boolean[] easterFading = new boolean[PARTICLE_COUNT];
+    private final float[] easterFadeSec = new float[PARTICLE_COUNT];
     private final float[] easterRestSec = new float[PARTICLE_COUNT];
     private final float[] easterSpawnDelaySec = new float[PARTICLE_COUNT];
     private final float[] easterTiltDeg = new float[PARTICLE_COUNT];
@@ -207,6 +209,8 @@ final class SeasonalOverlayView extends View {
 
     private void resetParticle(int i, boolean initialScatter) {
         easterSettled[i] = false;
+        easterFading[i] = false;
+        easterFadeSec[i] = 0f;
         settled[i] = false;
         leafDeparting[i] = false;
         leafInitialScatter[i] = mode == SeasonMode.LEAVES && initialScatter;
@@ -381,7 +385,7 @@ final class SeasonalOverlayView extends View {
         postInvalidateOnAnimation();
     }
     void setEasterQualityPreset(int quality) {
-        int safe = Math.max(0, Math.min(3, quality));
+        int safe = Math.max(0, Math.min(4, quality));
         if (easterQualityPreset != safe) {
             easterQualityPreset = safe;
             for (int i = 0; i < activeParticleCount; i++) resetParticle(i, true);
@@ -548,7 +552,11 @@ final class SeasonalOverlayView extends View {
                 if (mode != SeasonMode.BIRTHDAY || i >= birthdayBalloonCount
                         || (!balloonWaitForTop[i] && y[i] <= 1.02f)) ageSec[i] += dt;
                 if (mode == SeasonMode.EASTER) {
-                    if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
+                    if (settled[i] && ageSec[i] >= lifeSec[i]) {
+                        easterFading[i] = true;
+                        easterFadeSec[i] += dt;
+                        if (easterFadeSec[i] >= 1.8f) { resetParticle(i, false); continue; }
+                    }
                     if (!settled[i]) {
                         vyDpPerSec[i] += 185f * fallSpeedScale * dt;
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
@@ -557,9 +565,7 @@ final class SeasonalOverlayView extends View {
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
-                        boolean landed = landingPileEnabled && (easterQualityPreset >= 1
-                            ? settleOnPile(i, w, h, 1.8f)
-                            : settleOnBottomScatter(i, w, h));
+                        boolean landed = landingPileEnabled && settleOnPile(i, w, h, 1.8f);
                         if (landed) {
                             // Let impact energy decide whether the egg rebounds. Each
                             // collision naturally loses energy instead of using a fixed
@@ -568,10 +574,11 @@ final class SeasonalOverlayView extends View {
                             // previous high restitution kept the pile lively but made
                             // eggs pogo repeatedly instead of settling into it.
                             float restitution = easterQualityPreset == 0 ? 0.04f
-                                : (easterQualityPreset == 1 ? 0.07f
-                                : (easterQualityPreset == 2 ? 0.10f : 0.12f));
+                                : (easterQualityPreset == 1 ? 0.025f
+                                : (easterQualityPreset == 2 ? 0.035f
+                                : (easterQualityPreset == 3 ? 0.018f : 0.028f)));
                             float reboundSpeed = impactSpeed * restitution;
-                            if (reboundSpeed > (easterQualityPreset == 0 ? 34f : 30f)) {
+                            if (reboundSpeed > (easterQualityPreset == 0 ? 34f : 24f)) {
                                 settled[i] = false;
                                 easterSettled[i] = false;
                                 supportIndex[i] = -2;
@@ -582,7 +589,7 @@ final class SeasonalOverlayView extends View {
                                 easterRollSec[i] = 0f;
                             } else {
                                 easterSettled[i] = true;
-                                lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
+                                lifeSec[i] = ageSec[i] + (9f + rng.nextFloat() * 7f) * lifetimeScale;
                                 vxDpPerSec[i] *= 0.12f;
                                 vyDpPerSec[i] = 0f;
                                 float eggRadius = effectiveRadiusPx(i);
@@ -612,7 +619,14 @@ final class SeasonalOverlayView extends View {
                         easterTiltDeg[i] += easterAngularVelocity[i] * dt;
                         float deltaRadians = (float) Math.toRadians(easterTiltDeg[i] - previousTilt);
                         float eggRadius = effectiveRadiusPx(i);
-                        x[i] += easterRollDirection[i] * eggRadius * deltaRadians / Math.max(1f, w);
+                        float rollTravelScale = easterQualityPreset == 0 ? 1f
+                            : (easterQualityPreset == 1 ? 0.18f
+                            : (easterQualityPreset == 2 ? 0.32f
+                            : (easterQualityPreset == 3 ? 0.24f : 0.12f)));
+                        float rollDeltaX = easterRollDirection[i] * eggRadius * deltaRadians * rollTravelScale;
+                        float maxRollStep = Math.max(0.35f, eggRadius * 0.035f);
+                        rollDeltaX = Math.max(-maxRollStep, Math.min(maxRollStep, rollDeltaX));
+                        x[i] += rollDeltaX / Math.max(1f, w);
                         float angleRadians = (float) Math.toRadians(easterTiltDeg[i]);
                         float supportRadius = (float) Math.sqrt(
                             Math.pow(1.15f * eggRadius * Math.sin(angleRadians), 2)
@@ -803,7 +817,7 @@ final class SeasonalOverlayView extends View {
                 }
                 int a = Math.max(18, Math.min(255, Math.round(alpha[i] * dimFactor)));
                 if (mode == SeasonMode.HALLOWEEN && shapeVariant[i] == 2) a = Math.min(a, 145);
-                if (mode == SeasonMode.EASTER) a = Math.round(255f * dimFactor);
+                if (mode == SeasonMode.EASTER) a = Math.round(255f * dimFactor * (easterFading[i] ? Math.max(0f, 1f - easterFadeSec[i] / 1.8f) : 1f));
                 if (mode == SeasonMode.BIRTHDAY) a = Math.round(a * 0.82f);
                 paint.setColor(Color.argb(a, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor)));
 
@@ -834,12 +848,12 @@ final class SeasonalOverlayView extends View {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
 
         final int variant = easterQualityPreset;
-        final int passes = variant == 2 ? 4 : (variant == 3 ? 2 : 1);
-        final float restitution = variant == 0 ? 0.025f
-            : (variant == 1 ? 0.16f : (variant == 2 ? 0.07f : 0.015f));
-        final float friction = variant == 0 ? 0.16f
-            : (variant == 1 ? 0.30f : (variant == 2 ? 0.22f : 0.48f));
-        final float correction = variant == 2 ? 0.72f : 0.58f;
+        final int passes = variant == 0 ? 1 : (variant == 1 ? 2 : (variant == 2 ? 3 : (variant == 3 ? 2 : 4)));
+        // Four controlled experiments derived from Soft settle: conservative
+        // impacts, bounded correction and no energetic impulses into resting eggs.
+        final float restitution = variant == 0 ? 0.025f : (variant == 1 ? 0.018f : (variant == 2 ? 0.025f : (variant == 3 ? 0.012f : 0.020f)));
+        final float friction = variant == 0 ? 0.16f : (variant == 1 ? 0.12f : (variant == 2 ? 0.20f : (variant == 3 ? 0.26f : 0.16f)));
+        final float correction = variant == 0 ? 0.58f : (variant == 1 ? 0.42f : (variant == 2 ? 0.52f : (variant == 3 ? 0.38f : 0.48f)));
 
         for (int pass = 0; pass < passes; pass++) {
             // Each unordered pair is visited once per pass. Resting eggs have
@@ -946,8 +960,8 @@ final class SeasonalOverlayView extends View {
         float rx = radius / Math.max(1f, w);
         float ry = radius / Math.max(1f, h);
         float particleHeightPx = radius * 2f;
-        float stackMultiplier = easterQualityPreset == 1 ? 4.5f
-            : (easterQualityPreset == 2 ? 10f : 18f);
+        float stackMultiplier = easterQualityPreset == 1 ? 6f
+            : (easterQualityPreset == 2 ? 7f : (easterQualityPreset == 3 ? 8f : 6.5f));
         float maxStackHeightPx = Math.min(h * 0.70f, particleHeightPx * stackMultiplier);
         float stackTopY = 1f - maxStackHeightPx / Math.max(1f, h);
 
