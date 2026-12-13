@@ -489,6 +489,65 @@
       "maxItems": 1
     },
     {
+      "key": "birthdayQualityPreset",
+      "title": "Quality preset",
+      "type": "select",
+      "options": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "default": "High",
+      "group": "Overlay controls",
+      "description": "High: 50 balloons and 150 confetti. Medium: 35 balloons and 100 confetti. Low: 20 balloons and 50 confetti. All presets use a 45-second balloon pop time, 180% movement speed, 0.35 horizontal drift and 1-second spawn interval.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "birthdayBalloonSize",
+      "title": "Balloon size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay controls",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "birthdayConfettiSize",
+      "title": "Confetti size",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "group": "Overlay controls",
+      "description": "Size multiplier for this particle type.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
+      "key": "balloonTopGatherEnabled",
+      "title": "Boundary interaction",
+      "type": "boolean",
+      "default": false,
+      "group": "Overlay controls",
+      "description": "Allow balloons to interact with the top edge and gather there. Turn off to let balloons continue rising off-screen.",
+      "visibleWhen": {
+        "key": "seasonMode",
+        "equals": "Birthday"
+      }
+    },
+    {
       "key": "calendarEntity",
       "title": "Home Assistant calendar",
       "type": "entity",
@@ -762,65 +821,6 @@
         }
       ],
       "maxItems": 32
-    },
-    {
-      "key": "birthdayQualityPreset",
-      "title": "Quality preset",
-      "type": "select",
-      "options": [
-        "High",
-        "Medium",
-        "Low"
-      ],
-      "default": "High",
-      "group": "Overlay controls",
-      "description": "High: 50 balloons and 150 confetti. Medium: 35 balloons and 100 confetti. Low: 20 balloons and 50 confetti. All presets use a 45-second balloon pop time, 180% movement speed, 0.35 horizontal drift and 1-second spawn interval.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Birthday"
-      }
-    },
-    {
-      "key": "birthdayBalloonSize",
-      "title": "Balloon size",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "group": "Overlay controls",
-      "description": "Size multiplier for this particle type.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Birthday"
-      }
-    },
-    {
-      "key": "birthdayConfettiSize",
-      "title": "Confetti size",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "group": "Overlay controls",
-      "description": "Size multiplier for this particle type.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Birthday"
-      }
-    },
-    {
-      "key": "balloonTopGatherEnabled",
-      "title": "Boundary interaction",
-      "type": "boolean",
-      "default": false,
-      "group": "Overlay controls",
-      "description": "Allow balloons to interact with the top edge and gather there. Turn off to let balloons continue rising off-screen.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Birthday"
-      }
     }
   ]
 }
