@@ -837,8 +837,10 @@ final class SeasonalOverlayView extends View {
             float ri = effectiveRadiusPx(i) * 0.82f;
             for (int j = 0; j < activeParticleCount; j++) {
                 if (i == j || easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
-                boolean fixedJ = settled[j] && easterRollSec[j] <= 0f;
-                if (settled[j] && !fixedJ) continue;
+                // This pass handles contacts against the resting pile only.
+                // Moving-to-moving contacts are left to each egg's landing test;
+                // resolving them twice here would double-apply the impulse.
+                if (!settled[j] || easterRollSec[j] > 0f) continue;
                 float rj = effectiveRadiusPx(j) * 0.82f;
                 float dx = (x[j] - x[i]) * w;
                 float dy = (y[j] - y[i]) * h;
