@@ -48,6 +48,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
     private volatile int fireworksQuality = 0;
     private volatile int snowStylePreset = 1;
     private volatile int snowQualityPreset = 0;
+    private volatile int easterQualityPreset = 0;
     private volatile int leavesQualityPreset = 0;
     private volatile boolean leavesBoundaryInteraction = true;
     private volatile String calendarEntity = "";
@@ -195,6 +196,10 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             Object calendar = settings.get("calendarEntity");
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
+            Object easterQuality = settings.get("easterQualityPreset");
+            easterQualityPreset = easterQuality instanceof String && "Medium".equals(easterQuality) ? 1
+                : (easterQuality instanceof String && "High".equals(easterQuality) ? 2
+                : (easterQuality instanceof String && "Ultra".equals(easterQuality) ? 3 : 0));
             sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, readFloat(settings, "snowSizeScale", 0.5f, 0.25f, 1.5f));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
@@ -530,6 +535,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         float life = particleLifetimes.getOrDefault(mode, 1f);
         float pileAttraction = snowPileAttraction;
         int selectedSnowStyle = snowStylePreset;
+        int selectedEasterQuality = easterQualityPreset;
         if (view != null) {
             view.post(() -> {
                 view.setSeasonMode(mode);
@@ -541,6 +547,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     view.setLeafBoundaryInteraction(leavesBoundaryInteraction);
                 }
                 if (mode == SeasonalOverlayView.SeasonMode.SNOW) view.setSnowStylePreset(selectedSnowStyle);
+                if (mode == SeasonalOverlayView.SeasonMode.EASTER) view.setEasterQualityPreset(selectedEasterQuality);
                 view.setParticleCount(count);
                 if (mode == SeasonalOverlayView.SeasonMode.FIREWORKS) { view.setSparkCount(count); view.setFireworksQuality(fireworksQuality); }
                 view.setBalloonTopGatherEnabled(topGather);
