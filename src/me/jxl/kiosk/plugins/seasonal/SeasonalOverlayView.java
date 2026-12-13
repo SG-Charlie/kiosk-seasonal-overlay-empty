@@ -226,14 +226,10 @@ final class SeasonalOverlayView extends View {
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
         easterRollStartX[i] = 0f;
-        // Soft-settle variants start without arbitrary centre spin. Their rotation
-        // is introduced by actual contacts in the collision solver.
-        easterAngularVelocity[i] = easterQualityPreset == 0
-            ? (rng.nextFloat() - 0.5f) * 85f : 0f;
-        easterSpinFriction[i] = easterQualityPreset == 0 ? 1.8f + rng.nextFloat() * 1.8f
-            : (easterQualityPreset == 1 ? 3.0f
-            : (easterQualityPreset == 2 ? 5.0f
-            : (easterQualityPreset == 3 ? 8.0f : 14.0f)));
+        // Preserve a little independent spin at spawn; surface contact, not
+        // arbitrary airborne damping, is what should bring it to rest.
+        easterAngularVelocity[i] = (rng.nextFloat() - 0.5f) * 85f;
+        easterSpinFriction[i] = 1.8f + rng.nextFloat() * 1.8f;
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
         easterBounceCount[i] = 0;
@@ -593,9 +589,7 @@ final class SeasonalOverlayView extends View {
                                 vyDpPerSec[i] = -reboundSpeed;
                                 vxDpPerSec[i] += easterAngularVelocity[i] * 0.035f
                                     + (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 10f : 5f);
-                                if (easterQualityPreset == 0) {
-                                    easterAngularVelocity[i] += (rng.nextFloat() - 0.5f) * 45f;
-                                }
+                                applyEasterTravelSpin(i);
                                 easterRollSec[i] = 0f;
                             } else {
                                 easterSettled[i] = true;
@@ -619,7 +613,9 @@ final class SeasonalOverlayView extends View {
                                     y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
                                 } else {
                                     easterRollSec[i] = 0f;
-                                    easterAngularVelocity[i] *= 0.12f;
+                                    // An egg landing on a stationary egg loses its
+                                    // spin through contact friction immediately.
+                                    easterAngularVelocity[i] = 0f;
                                 }
                             }
                         } else if (y[i] > 1.08f) {
@@ -858,7 +854,7 @@ final class SeasonalOverlayView extends View {
             }
         }
 
-        if (mode == SeasonMode.EASTER) resolveEasterEggCollisions(w, h);
+        if (mode == SeasonMode.EASTER) resolveEasterEggCollisions(w, h, dt);
 
         long elapsed = SystemClock.uptimeMillis() - now;
         long delay = Math.max(0L, FRAME_MIN_MS - elapsed);
@@ -874,7 +870,7 @@ final class SeasonalOverlayView extends View {
     // Variant 1: lively impacts with stronger tangential friction and roll.
     // Variant 2: multi-pass positional solver for a denser, more stable pile.
     // Variant 3: low-bounce contacts with pronounced rolling friction.
-    private void resolveEasterEggCollisions(int w, int h) {
+    private void resolveEasterEggCollisions(int w, int h, float dt) {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
 
         final int variant = easterQualityPreset;
@@ -948,23 +944,21 @@ final class SeasonalOverlayView extends View {
                         if (movingI) {
                             vxDpPerSec[i] -= tangentImpulse * tangentX;
                             vyDpPerSec[i] -= tangentImpulse * tangentY;
-                            float spinCoupling = variant == 0 ? 0.12f
-                                : (variant == 1 ? 0.18f
-                                : (variant == 2 ? 0.10f
-                                : (variant == 3 ? 0.08f : 0.025f)));
-                            float contactArm = ri / Math.max(1f, effectiveRadiusPx(i));
-                            easterAngularVelocity[i] -= tangentImpulse * spinCoupling * contactArm;
+                            applyEasterTravelSpin(i);
                         }
                         if (movingJ) {
                             vxDpPerSec[j] += tangentImpulse * tangentX;
                             vyDpPerSec[j] += tangentImpulse * tangentY;
-                            float spinCoupling = variant == 0 ? 0.12f
-                                : (variant == 1 ? 0.18f
-                                : (variant == 2 ? 0.10f
-                                : (variant == 3 ? 0.08f : 0.025f)));
-                            float contactArm = rj / Math.max(1f, effectiveRadiusPx(j));
-                            easterAngularVelocity[j] -= tangentImpulse * spinCoupling * contactArm;
+                            applyEasterTravelSpin(j);
                         }
+                    }
+                    // Resting neighbours act as frictional surfaces: any residual
+                    // spin is rapidly removed while this contact remains active.
+                    if (movingI && !movingJ) {
+                        easterAngularVelocity[i] *= Math.max(0f, 1f - 24f * dt);
+                    }
+                    if (movingJ && !movingI) {
+                        easterAngularVelocity[j] *= Math.max(0f, 1f - 24f * dt);
                     }
                 }
             }
@@ -972,6 +966,15 @@ final class SeasonalOverlayView extends View {
     }
 
     // Preserve the existing three-argument entry point for Easter and Halloween.
+    // Screen-space rotation follows horizontal travel: rightward motion is
+    // clockwise (positive canvas rotation), leftward motion counter-clockwise.
+    // The rolling relation is omega = v / r, converted to degrees per second.
+    private void applyEasterTravelSpin(int index) {
+        float radiusDp = Math.max(1f, effectiveRadiusPx(index) / Math.max(0.1f, density));
+        float spinDegPerSec = (vxDpPerSec[index] / radiusDp) * 57.29578f;
+        easterAngularVelocity[index] = Math.max(-360f, Math.min(360f, spinDegPerSec));
+    }
+
     private boolean settleOnBottomScatter(int index, int w, int h) {
         return settleOnBottomScatter(index, w, h, 0f);
     }
