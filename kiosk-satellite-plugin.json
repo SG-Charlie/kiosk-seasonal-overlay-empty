@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.87",
+  "version": "0.4.88",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -201,60 +201,15 @@
       }
     },
     {
-      "key": "halloweenPumpkins",
-      "title": "Pumpkins count",
-      "type": "number",
-      "default": 56,
-      "min": 0,
-      "max": 400,
-      "step": 1,
-      "group": "Overlay controls",
-      "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Halloween"
-      }
-    },
-    {
       "key": "halloweenBats",
       "title": "Bats count",
       "type": "number",
-      "default": 42,
+      "default": 60,
       "min": 0,
       "max": 400,
       "step": 1,
       "group": "Overlay controls",
-      "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Halloween"
-      }
-    },
-    {
-      "key": "halloweenGhosts",
-      "title": "Ghosts count",
-      "type": "number",
-      "default": 42,
-      "min": 0,
-      "max": 400,
-      "step": 1,
-      "group": "Overlay controls",
-      "description": "Number of this particle type. Combined Halloween particle count is capped at 400.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Halloween"
-      }
-    },
-    {
-      "key": "halloweenPumpkinSize",
-      "title": "Pumpkin size",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "group": "Overlay controls",
-      "description": "Size multiplier for this particle type.",
+      "description": "Number of bats in the Halloween overlay.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Halloween"
@@ -263,21 +218,6 @@
     {
       "key": "halloweenBatSize",
       "title": "Bat size",
-      "type": "number",
-      "default": 1,
-      "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "group": "Overlay controls",
-      "description": "Size multiplier for this particle type.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Halloween"
-      }
-    },
-    {
-      "key": "halloweenGhostSize",
-      "title": "Ghost size",
       "type": "number",
       "default": 1,
       "min": 0.5,
@@ -323,85 +263,6 @@
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Halloween"
-      },
-      "row": {
-        "title": "label",
-        "subtitle": "enabled"
-      },
-      "fields": [
-        {
-          "key": "label",
-          "type": "string",
-          "title": "Controls",
-          "default": "Advanced controls",
-          "required": true
-        },
-        {
-          "key": "enabled",
-          "type": "boolean",
-          "title": "Enable advanced controls",
-          "default": false
-        },
-        {
-          "key": "fallSpeed",
-          "type": "number",
-          "title": "Fall / movement speed",
-          "default": 1,
-          "min": 0.25,
-          "max": 2,
-          "step": 0.05,
-          "visibleWhen": {
-            "key": "enabled",
-            "equals": true
-          }
-        },
-        {
-          "key": "driftSpeed",
-          "type": "number",
-          "title": "Horizontal drift",
-          "default": 1,
-          "min": 0.25,
-          "max": 2,
-          "step": 0.05,
-          "visibleWhen": {
-            "key": "enabled",
-            "equals": true
-          }
-        },
-        {
-          "key": "spawnInterval",
-          "type": "number",
-          "title": "Spawn interval",
-          "default": 1,
-          "min": 0.25,
-          "max": 3,
-          "step": 0.05,
-          "visibleWhen": {
-            "key": "enabled",
-            "equals": true
-          }
-        }
-      ],
-      "maxItems": 1
-    },
-    {
-      "key": "easterAdvancedControls",
-      "title": "Advanced controls",
-      "type": "list",
-      "default": [
-        {
-          "label": "Advanced controls",
-          "enabled": false,
-          "fallSpeed": 1,
-          "driftSpeed": 1,
-          "spawnInterval": 1
-        }
-      ],
-      "group": "Overlay controls",
-      "description": "One set of advanced movement and spawn controls for this overlay. Enable the checkbox to reveal the sliders.",
-      "visibleWhen": {
-        "key": "seasonMode",
-        "equals": "Easter"
       },
       "row": {
         "title": "label",
