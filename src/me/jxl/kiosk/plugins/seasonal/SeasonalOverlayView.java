@@ -1320,7 +1320,10 @@ final class SeasonalOverlayView extends View {
         // Keep decorative bands and spots clipped to the egg silhouette so
         // every design reads as painted onto a rounded shell.
         canvas.save();
-        canvas.clipOval(ovalBounds);
+        shapePath.reset();
+        shapePath.addOval(ovalBounds, Path.Direction.CW);
+        canvas.clipPath(shapePath);
+        shapePath.reset();
         int patternColor = Color.argb(Math.min(baseAlpha, 220),
             Math.max(20, Color.red(base) - 70),
             Math.max(20, Color.green(base) - 70),
