@@ -157,9 +157,9 @@
         "equals": "Easter"
       },
       "min": 0.5,
-      "max": 2,
-      "step": 0.05,
-      "description": "Particle size multiplier."
+      "max": 5,
+      "step": 0.1,
+      "description": "Easter egg size multiplier, from half size up to five times the original default size."
     },
     {
       "key": "snowLandingEnabled",
