@@ -557,7 +557,7 @@ final class SeasonalOverlayView extends View {
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
-                        boolean landed = landingPileEnabled && (easterQualityPreset >= 2
+                        boolean landed = landingPileEnabled && (easterQualityPreset >= 1
                             ? settleOnPile(i, w, h, 1.8f)
                             : settleOnBottomScatter(i, w, h));
                         if (landed) {
@@ -915,6 +915,13 @@ final class SeasonalOverlayView extends View {
             if (snowStylePreset == 1) { stackMultiplier = 1.45f; horizontalReachScale = 0.88f; verticalReachScale = 0.82f; }
             else if (snowStylePreset == 2) { stackMultiplier = 3.0f; horizontalReachScale = 1.12f; verticalReachScale = 1.08f; }
             else if (snowStylePreset == 3) { stackMultiplier = 1.8f; horizontalReachScale = 1.05f; verticalReachScale = 0.90f; }
+        } else if (mode == SeasonMode.EASTER) {
+            // Easter is a deliberately deeper, denser pile than the snow/leaf
+            // resting bands; the quality preset controls how high eggs can stack.
+            stackMultiplier = easterQualityPreset == 1 ? 4.5f
+                : (easterQualityPreset == 2 ? 10f : 18f);
+            horizontalReachScale = easterQualityPreset >= 2 ? 1.12f : 1.0f;
+            verticalReachScale = easterQualityPreset >= 2 ? 1.08f : 1.0f;
         } else if (mode == SeasonMode.LEAVES) {
             stackMultiplier = 2.0f;
             horizontalReachScale = 1.0f;
