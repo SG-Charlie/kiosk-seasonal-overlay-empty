@@ -628,10 +628,7 @@ final class SeasonalOverlayView extends View {
                         vxDpPerSec[i] *= Math.max(0f, 1f - 4.0f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / Math.max(1f, w);
                         float eggRadius = effectiveRadiusPx(i);
-                        float angleRadians = (float)Math.toRadians(easterTiltDeg[i]);
-                        float supportRadius = (float)Math.sqrt(
-                            Math.pow(1.15f * eggRadius * Math.sin(angleRadians), 2)
-                            + Math.pow(0.85f * eggRadius * Math.cos(angleRadians), 2));
+                        float supportRadius = easterGroundSupportRadius(i);
                         y[i] = 1f - supportRadius / Math.max(1f, h);
                         if (Math.abs(easterAngularVelocity[i]) < 0.8f
                                 && Math.abs(vxDpPerSec[i]) < 0.8f) {
