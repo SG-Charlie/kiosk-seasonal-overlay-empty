@@ -220,7 +220,7 @@
       "key": "easterLandingEnabled",
       "title": "Let easter items land and gather",
       "type": "boolean",
-      "default": false,
+      "default": true,
       "group": "Overlay controls",
       "description": "Let eggs land and roll to their sides. Turn off to keep eggs moving.",
       "visibleWhen": {
