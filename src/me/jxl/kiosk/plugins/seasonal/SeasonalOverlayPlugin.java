@@ -197,9 +197,9 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
             Object easterQuality = settings.get("easterQualityPreset");
-            easterQualityPreset = easterQuality instanceof String && easterQuality.startsWith("2") ? 1
-                : (easterQuality instanceof String && easterQuality.startsWith("3") ? 2
-                : (easterQuality instanceof String && easterQuality.startsWith("4") ? 3
+            easterQualityPreset = easterQuality instanceof String && ((String)easterQuality).startsWith("2") ? 1
+                : (easterQuality instanceof String && ((String)easterQuality).startsWith("3") ? 2
+                : (easterQuality instanceof String && ((String)easterQuality).startsWith("4") ? 3
                 : (easterQuality instanceof String && "Medium".equals(easterQuality) ? 1
                 : (easterQuality instanceof String && "High".equals(easterQuality) ? 2
                 : (easterQuality instanceof String && "Ultra".equals(easterQuality) ? 3 : 0)))));
