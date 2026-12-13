@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "seasonal-effects",
   "name": "Seasonal Effects Overlay",
-  "version": "0.4.78",
+  "version": "0.4.79",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.10",
@@ -139,7 +139,7 @@
       ],
       "default": "Low",
       "group": "Overlay controls",
-      "description": "Low: clean painted eggs and a soft landing. Medium: patterned eggs and a gentle bounce. High: shaded, speckled eggs with multi-bounce landings and egg-to-egg stacking. Ultra: glossy decorated eggs, richer detail and the most expressive bounce, roll and settling.",
+      "description": "Low: clean painted eggs with subtle rotation and soft impacts. Medium: varied painted patterns with natural tumbling and energy-based rebounds. High: shaded, speckled eggs with egg-to-egg collisions and a shifting pile. Ultra: glossy, richly decorated eggs with the most detailed collision response, rolling and settling.",
       "visibleWhen": {
         "key": "seasonMode",
         "equals": "Easter"
