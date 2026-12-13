@@ -872,13 +872,11 @@ final class SeasonalOverlayView extends View {
                             Math.min(Math.abs(impulse) * friction, -tangentSpeed / invTotal));
                         if (movingI) {
                             vxDpPerSec[i] -= tangentImpulse * tx; vyDpPerSec[i] -= tangentImpulse * ty;
-                            applyEasterTravelSpin(i);
-                            easterAngularVelocity[i] += tangentImpulse * 0.35f;
+                            applyEasterContactTorque(i, -tx * tangentImpulse, -ty * tangentImpulse, bestNx, bestNy);
                         }
                         if (movingJ) {
                             vxDpPerSec[j] += tangentImpulse * tx; vyDpPerSec[j] += tangentImpulse * ty;
-                            applyEasterTravelSpin(j);
-                            easterAngularVelocity[j] -= tangentImpulse * 0.35f;
+                            applyEasterContactTorque(j, tx * tangentImpulse, ty * tangentImpulse, -bestNx, -bestNy);
                         }
                     }
                     if (movingI && !movingJ) easterAngularVelocity[i] *= Math.max(0f, 1f - 18f * dt);
@@ -886,6 +884,26 @@ final class SeasonalOverlayView extends View {
                 }
             }
         }
+    }
+
+    // Convert the tangential contact impulse into angular velocity using
+    // the ellipse's actual surface lever arm and moment of inertia. This lets
+    // another egg's friction/contact force resist or drive a floor roll.
+    private void applyEasterContactTorque(int index, float impulseX, float impulseY,
+            float directionX, float directionY) {
+        float angle = (float)Math.toRadians(easterTiltDeg[index]);
+        float ux = (float)Math.cos(angle), uy = (float)Math.sin(angle);
+        float vx = -uy, vy = ux;
+        float a = effectiveRadiusPx(index) * 0.85f;
+        float b = effectiveRadiusPx(index) * 1.15f;
+        float alongA = directionX * ux + directionY * uy;
+        float alongB = directionX * vx + directionY * vy;
+        float denominator = (float)Math.sqrt(a * a * alongA * alongA + b * b * alongB * alongB);
+        float rx = (a * a * alongA * ux + b * b * alongB * vx) / Math.max(1f, denominator);
+        float ry = (a * a * alongA * uy + b * b * alongB * vy) / Math.max(1f, denominator);
+        float inertiaPerMass = 0.5f * (a * a + b * b);
+        float angularImpulseRad = (rx * impulseY - ry * impulseX) / Math.max(1f, inertiaPerMass);
+        easterAngularVelocity[index] += angularImpulseRad * 57.29578f;
     }
 
     private float easterEllipseProjection(int index, float axisX, float axisY) {
