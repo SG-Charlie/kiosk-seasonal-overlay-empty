@@ -196,14 +196,13 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
             Object calendar = settings.get("calendarEntity");
             calendarEntity = calendar instanceof String ? ((String) calendar).trim() : "";
 
-            Object easterQuality = settings.get("easterPhysicsModel");
-            easterQualityPreset = easterQuality instanceof String && ((String)easterQuality).startsWith("5") ? 4
-                : (easterQuality instanceof String && ((String)easterQuality).startsWith("4") ? 3
-                : (easterQuality instanceof String && ((String)easterQuality).startsWith("3") ? 2
-                : (easterQuality instanceof String && ((String)easterQuality).startsWith("2") ? 1
-                : (easterQuality instanceof String && "Medium".equals(easterQuality) ? 1
-                : (easterQuality instanceof String && "High".equals(easterQuality) ? 2
-                : (easterQuality instanceof String && "Ultra".equals(easterQuality) ? 3 : 0))))));
+            Object easterQuality = settings.get("easterQualityPreset");
+            easterQualityPreset = easterQuality instanceof String && "Medium".equals(easterQuality) ? 1
+                : (easterQuality instanceof String && "Low".equals(easterQuality) ? 2 : 0);
+            // Easter eggs do not gather on the ground.
+            landingByMode.put(SeasonalOverlayView.SeasonMode.EASTER, Boolean.FALSE);
+            particleCounts.put(SeasonalOverlayView.SeasonMode.EASTER,
+                easterQualityPreset == 0 ? 200 : (easterQualityPreset == 1 ? 140 : 80));
             sizeScales.put(SeasonalOverlayView.SeasonMode.SNOW, readFloat(settings, "snowSizeScale", 0.5f, 0.25f, 1.5f));
             sizeScales.put(SeasonalOverlayView.SeasonMode.LEAVES, parseSizeScale(settings.get("leavesSizeScale")));
             sizeScales.put(SeasonalOverlayView.SeasonMode.HALLOWEEN, parseSizeScale(settings.get("halloweenSizeScale")));
@@ -515,6 +514,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         if (mode == SeasonalOverlayView.SeasonMode.SNOW) return snowQualityPreset == 1 ? 300 : (snowQualityPreset == 2 ? 150 : 500);
         if (mode == SeasonalOverlayView.SeasonMode.HALLOWEEN) return Math.min(400, halloweenPumpkins + halloweenBats + halloweenGhosts);
         if (mode == SeasonalOverlayView.SeasonMode.BIRTHDAY) return Math.min(400, birthdayBalloons + birthdayConfetti);
+        if (mode == SeasonalOverlayView.SeasonMode.EASTER) return easterQualityPreset == 0 ? 200 : (easterQualityPreset == 1 ? 140 : 80);
         Integer count = particleCounts.get(mode);
         return count == null ? 140 : count;
     }
@@ -523,7 +523,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
         SeasonalOverlayView view = activeView;
         SeasonalOverlayView.SeasonMode mode = activeSeason;
         float scale = activeSizeScale;
-        boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || (mode != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(mode)));
+        boolean pile = mode == SeasonalOverlayView.SeasonMode.LEAVES || (mode != SeasonalOverlayView.SeasonMode.BIRTHDAY && mode != SeasonalOverlayView.SeasonMode.EASTER && Boolean.TRUE.equals(landingByMode.get(mode)));
         int count = particleCountFor(mode);
         boolean topGather = balloonTopGatherEnabled;
         int pumpkins = Math.min(400, halloweenPumpkins);
@@ -638,7 +638,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                     SeasonalOverlayView view = new SeasonalOverlayView(context);
                     view.setSeasonMode(activeSeason);
                     view.setSizeScale(activeSizeScale);
-                    view.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
+                    view.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && activeSeason != SeasonalOverlayView.SeasonMode.EASTER && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
                     view.setPileAttraction(snowPileAttraction);
                     if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) {
                         view.setLeavesPhysics();
@@ -664,7 +664,7 @@ public final class SeasonalOverlayPlugin implements KioskPlugin {
                         SeasonalOverlayView sv = (SeasonalOverlayView) view;
                         sv.setSeasonMode(activeSeason);
                         sv.setSizeScale(activeSizeScale);
-                        sv.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
+                        sv.setLandingPileEnabled(activeSeason == SeasonalOverlayView.SeasonMode.LEAVES || (activeSeason != SeasonalOverlayView.SeasonMode.BIRTHDAY && activeSeason != SeasonalOverlayView.SeasonMode.EASTER && Boolean.TRUE.equals(landingByMode.get(activeSeason))));
                         sv.setPileAttraction(snowPileAttraction);
                         if (activeSeason == SeasonalOverlayView.SeasonMode.LEAVES) {
                             sv.setLeavesPhysics();
