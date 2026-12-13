@@ -1303,11 +1303,8 @@ final class SeasonalOverlayView extends View {
     private void drawEasterEgg(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
         canvas.save();
         float eggAngle = easterTiltDeg[idx];
-        float angleRadians = (float) Math.toRadians(eggAngle);
-        float supportRadius = (float) Math.sqrt(
-            Math.pow(1.15f * r * Math.sin(angleRadians), 2)
-            + Math.pow(0.85f * r * Math.cos(angleRadians), 2));
-        canvas.rotate(eggAngle, px, py + supportRadius);
+        // Spin around the egg's own centre while airborne and on impact.
+        canvas.rotate(eggAngle, px, py);
         ovalBounds.set(px - r * 0.85f, py - r * 1.15f, px + r * 0.85f, py + r * 1.15f);
         int base = paint.getColor();
         int baseAlpha = Color.alpha(base);
