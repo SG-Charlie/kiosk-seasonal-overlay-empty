@@ -950,9 +950,15 @@ final class SeasonalOverlayView extends View {
         float inertiaPerMass = 0.5f * (a * a + b * b);
         float gravityPx = 185f * fallSpeedScale * density;
         float angularAccelerationRad = -(gravityPx * contactX) / Math.max(1f, inertiaPerMass);
+
+        // Other eggs can load the shell away from the floor contact. Include
+        // their off-centre normal forces in the same torque balance instead
+        // of allowing the floor-only torque to roll through an upper support.
+        angularAccelerationRad += easterNeighbourContactTorque(index, w, h, a, b)
+            / Math.max(1f, inertiaPerMass);
         float angularAccelerationDeg = angularAccelerationRad * 57.29578f;
 
-        // Floor friction dissipates energy, but does not prescribe a target angle.
+        // Floor and egg contacts dissipate energy; no target angle is imposed.
         easterAngularVelocity[index] += angularAccelerationDeg * dt;
         float rollingDamping = easterQualityPreset == 3 ? 2.8f : 1.9f;
         easterAngularVelocity[index] *= Math.max(0f, 1f - rollingDamping * dt);
@@ -985,6 +991,64 @@ final class SeasonalOverlayView extends View {
         } else {
             easterRestSec[index] = 0f;
         }
+    }
+
+    // Approximate the normal-load torque from neighbouring eggs touching
+    // this ground-supported egg. The contact point is the ellipse support
+    // point in the neighbour direction; force acts in the opposite direction.
+    // Only settled neighbours contribute sustained support loads here. Moving
+    // impacts continue to be handled by the collision impulse solver.
+    private float easterNeighbourContactTorque(int index, int w, int h, float a, float b) {
+        float torque = 0f;
+        float cx = x[index] * w;
+        float cy = y[index] * h;
+        float angle = (float)Math.toRadians(easterTiltDeg[index]);
+        float cos = (float)Math.cos(angle);
+        float sin = (float)Math.sin(angle);
+        float load = 185f * fallSpeedScale * density * 0.75f;
+
+        for (int j = 0; j < activeParticleCount; j++) {
+            if (j == index || !settled[j] || easterFading[j]
+                    || easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
+            float dx = x[j] * w - cx;
+            float dy = y[j] * h - cy;
+            float distance = (float)Math.sqrt(dx * dx + dy * dy);
+            if (distance < 0.001f) continue;
+            float nx = dx / distance;
+            float ny = dy / distance;
+            // Only neighbours above/along the upper half can press down on
+            // this egg. The floor handles the lower support reaction.
+            if (ny > 0.15f) continue;
+
+            float otherA = effectiveRadiusPx(j) * 0.85f;
+            float otherB = effectiveRadiusPx(j) * 1.15f;
+            float otherAngle = (float)Math.toRadians(easterTiltDeg[j]);
+            float otherCos = (float)Math.cos(otherAngle);
+            float otherSin = (float)Math.sin(otherAngle);
+            float ownProjection = easterEllipseProjection(index, nx, ny);
+            float otherProjection = (float)Math.sqrt(
+                otherA * otherA * (nx * otherCos + ny * otherSin) * (nx * otherCos + ny * otherSin)
+                + otherB * otherB * (-nx * otherSin + ny * otherCos) * (-nx * otherSin + ny * otherCos));
+            if (distance > ownProjection + otherProjection + 2f * density) continue;
+
+            float localX = nx * cos + ny * sin;
+            float localY = -nx * sin + ny * cos;
+            float denom = (float)Math.sqrt(a * a * localX * localX + b * b * localY * localY);
+            if (denom < 0.001f) continue;
+            float rxLocal = a * a * localX / denom;
+            float ryLocal = b * b * localY / denom;
+            float rx = rxLocal * cos - ryLocal * sin;
+            float ry = rxLocal * sin + ryLocal * cos;
+
+            // The neighbour pushes opposite its centre direction. Scale the
+            // supported load by its vertical component, and cap per neighbour
+            // so several contacts cannot inject unbounded angular energy.
+            float force = Math.min(load, load * Math.max(0f, -ny));
+            float fx = -nx * force;
+            float fy = -ny * force;
+            torque += rx * fy - ry * fx;
+        }
+        return torque;
     }
 
     // Preserve the existing three-argument entry point for Easter and Halloween.
