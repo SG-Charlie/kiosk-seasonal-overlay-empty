@@ -572,7 +572,7 @@ final class SeasonalOverlayView extends View {
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
                         float impactVx = vxDpPerSec[i];
-                        boolean landed = landingPileEnabled && settleOnBottomScatter(i, w, h);
+                        boolean landed = landingPileEnabled && settleEasterOnGround(i, w, h);
                         if (landed) {
                             // Landing detection clamps position and clears velocity;
                             // restore horizontal impact speed for realistic roll/spin.
@@ -841,19 +841,13 @@ final class SeasonalOverlayView extends View {
     // Variant 3: low-bounce contacts with pronounced rolling friction.
     private void resolveEasterEggCollisions(int w, int h, float dt) {
         if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
-
         final int variant = easterQualityPreset;
-        final int passes = variant == 0 ? 1 : (variant == 1 ? 2 : (variant == 2 ? 3 : (variant == 3 ? 2 : 4)));
-        // Four controlled experiments derived from Soft settle: conservative
-        // impacts, bounded correction and no energetic impulses into resting eggs.
+        final int passes = variant == 0 ? 2 : (variant == 1 ? 3 : (variant == 2 ? 4 : (variant == 3 ? 3 : 4)));
         final float restitution = variant == 0 ? 0.025f : (variant == 1 ? 0.018f : (variant == 2 ? 0.025f : (variant == 3 ? 0.012f : 0.020f)));
-        final float friction = variant == 0 ? 0.16f : (variant == 1 ? 0.12f : (variant == 2 ? 0.20f : (variant == 3 ? 0.26f : 0.16f)));
-        final float correction = variant == 0 ? 0.58f : (variant == 1 ? 0.42f : (variant == 2 ? 0.52f : (variant == 3 ? 0.38f : 0.48f)));
+        final float friction = variant == 0 ? 0.22f : (variant == 1 ? 0.18f : (variant == 2 ? 0.26f : (variant == 3 ? 0.30f : 0.22f)));
+        final float correction = variant == 0 ? 0.62f : (variant == 1 ? 0.56f : (variant == 2 ? 0.64f : (variant == 3 ? 0.52f : 0.60f)));
 
         for (int pass = 0; pass < passes; pass++) {
-            // Each unordered pair is visited once per pass. Resting eggs have
-            // zero inverse mass: impacts can move a falling egg, never launch
-            // or translate an already-settled support.
             for (int i = 0; i < activeParticleCount; i++) {
                 if (easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
                 for (int j = i + 1; j < activeParticleCount; j++) {
@@ -861,77 +855,100 @@ final class SeasonalOverlayView extends View {
                     boolean movingI = !settled[i] && easterRollSec[i] <= 0f;
                     boolean movingJ = !settled[j] && easterRollSec[j] <= 0f;
                     if (!movingI && !movingJ) continue;
-
-                    float ri = effectiveRadiusPx(i) * 0.82f;
-                    float rj = effectiveRadiusPx(j) * 0.82f;
                     float dx = (x[j] - x[i]) * w;
                     float dy = (y[j] - y[i]) * h;
-                    float minDistance = ri + rj;
-                    float distanceSquared = dx * dx + dy * dy;
-                    if (distanceSquared >= minDistance * minDistance || distanceSquared < 0.001f) continue;
+                    if (dx * dx + dy * dy < 0.001f) continue;
 
-                    float distance = (float)Math.sqrt(distanceSquared);
-                    float nx = dx / distance;
-                    float ny = dy / distance;
-                    float overlap = minDistance - distance;
-                    float invI = movingI ? 1f : 0f;
-                    float invJ = movingJ ? 1f : 0f;
+                    // Sample support axes around both rotated ellipses. Each
+                    // projection uses the exact support function for that ellipse.
+                    float bestOverlap = Float.MAX_VALUE, bestNx = 0f, bestNy = 0f;
+                    boolean separated = false;
+                    for (int owner = 0; owner < 2 && !separated; owner++) {
+                        int body = owner == 0 ? i : j;
+                        float angle = (float)Math.toRadians(easterTiltDeg[body]);
+                        for (int sample = 0; sample < 8; sample++) {
+                            float axisAngle = angle + sample * ((float)Math.PI / 8f);
+                            float ax = (float)Math.cos(axisAngle), ay = (float)Math.sin(axisAngle);
+                            float overlap = easterEllipseProjection(i, ax, ay)
+                                + easterEllipseProjection(j, ax, ay) - Math.abs(dx * ax + dy * ay);
+                            if (overlap <= 0f) { separated = true; break; }
+                            if (overlap < bestOverlap) {
+                                bestOverlap = overlap;
+                                float sign = dx * ax + dy * ay >= 0f ? 1f : -1f;
+                                bestNx = ax * sign; bestNy = ay * sign;
+                            }
+                        }
+                    }
+                    if (separated || bestOverlap == Float.MAX_VALUE) continue;
+                    float invI = movingI ? 1f : 0f, invJ = movingJ ? 1f : 0f;
                     float invTotal = invI + invJ;
-                    if (invTotal <= 0f) continue;
-
-                    float positionalMove = overlap * correction;
+                    float move = bestOverlap * correction;
                     if (movingI) {
-                        x[i] -= nx * positionalMove * invI / invTotal / Math.max(1f, w);
-                        y[i] -= ny * positionalMove * invI / invTotal / Math.max(1f, h);
+                        x[i] -= bestNx * move * invI / invTotal / Math.max(1f, w);
+                        y[i] -= bestNy * move * invI / invTotal / Math.max(1f, h);
                     }
                     if (movingJ) {
-                        x[j] += nx * positionalMove * invJ / invTotal / Math.max(1f, w);
-                        y[j] += ny * positionalMove * invJ / invTotal / Math.max(1f, h);
+                        x[j] += bestNx * move * invJ / invTotal / Math.max(1f, w);
+                        y[j] += bestNy * move * invJ / invTotal / Math.max(1f, h);
                     }
-
                     float relativeX = vxDpPerSec[j] - vxDpPerSec[i];
                     float relativeY = vyDpPerSec[j] - vyDpPerSec[i];
-                    float normalSpeed = relativeX * nx + relativeY * ny;
+                    float normalSpeed = relativeX * bestNx + relativeY * bestNy;
                     if (normalSpeed < 0f) {
                         float impulse = -(1f + restitution) * normalSpeed / invTotal;
-                        if (movingI) {
-                            vxDpPerSec[i] -= impulse * nx;
-                            vyDpPerSec[i] -= impulse * ny;
-                        }
-                        if (movingJ) {
-                            vxDpPerSec[j] += impulse * nx;
-                            vyDpPerSec[j] += impulse * ny;
-                        }
-
-                        // Coulomb-like tangential damping gives contacts grip
-                        // without welding neighbouring eggs together.
-                        float tangentX = -ny;
-                        float tangentY = nx;
-                        float tangentSpeed = relativeX * tangentX + relativeY * tangentY;
+                        if (movingI) { vxDpPerSec[i] -= impulse * bestNx; vyDpPerSec[i] -= impulse * bestNy; }
+                        if (movingJ) { vxDpPerSec[j] += impulse * bestNx; vyDpPerSec[j] += impulse * bestNy; }
+                        float tx = -bestNy, ty = bestNx;
+                        float tangentSpeed = relativeX * tx + relativeY * ty;
                         float tangentImpulse = Math.max(-Math.abs(impulse) * friction,
                             Math.min(Math.abs(impulse) * friction, -tangentSpeed / invTotal));
                         if (movingI) {
-                            vxDpPerSec[i] -= tangentImpulse * tangentX;
-                            vyDpPerSec[i] -= tangentImpulse * tangentY;
+                            vxDpPerSec[i] -= tangentImpulse * tx; vyDpPerSec[i] -= tangentImpulse * ty;
                             applyEasterTravelSpin(i);
+                            easterAngularVelocity[i] += tangentImpulse * 0.35f;
                         }
                         if (movingJ) {
-                            vxDpPerSec[j] += tangentImpulse * tangentX;
-                            vyDpPerSec[j] += tangentImpulse * tangentY;
+                            vxDpPerSec[j] += tangentImpulse * tx; vyDpPerSec[j] += tangentImpulse * ty;
                             applyEasterTravelSpin(j);
+                            easterAngularVelocity[j] -= tangentImpulse * 0.35f;
                         }
                     }
-                    // Resting neighbours act as frictional surfaces: any residual
-                    // spin is rapidly removed while this contact remains active.
-                    if (movingI && !movingJ) {
-                        easterAngularVelocity[i] *= Math.max(0f, 1f - 24f * dt);
-                    }
-                    if (movingJ && !movingI) {
-                        easterAngularVelocity[j] *= Math.max(0f, 1f - 24f * dt);
-                    }
+                    if (movingI && !movingJ) easterAngularVelocity[i] *= Math.max(0f, 1f - 18f * dt);
+                    if (movingJ && !movingI) easterAngularVelocity[j] *= Math.max(0f, 1f - 18f * dt);
                 }
             }
         }
+    }
+
+    private float easterEllipseProjection(int index, float axisX, float axisY) {
+        float a = effectiveRadiusPx(index) * 0.85f;
+        float b = effectiveRadiusPx(index) * 1.15f;
+        float angle = (float)Math.toRadians(easterTiltDeg[index]);
+        float ux = (float)Math.cos(angle), uy = (float)Math.sin(angle);
+        float alongMajor = axisX * ux + axisY * uy;
+        float alongMinor = -axisX * uy + axisY * ux;
+        return (float)Math.sqrt(a * a * alongMajor * alongMajor + b * b * alongMinor * alongMinor);
+    }
+
+    private float easterGroundSupportRadius(int index) {
+        float angle = (float)Math.toRadians(easterTiltDeg[index]);
+        float a = effectiveRadiusPx(index) * 0.85f;
+        float b = effectiveRadiusPx(index) * 1.15f;
+        float sin = (float)Math.sin(angle), cos = (float)Math.cos(angle);
+        return (float)Math.sqrt(a * a * sin * sin + b * b * cos * cos);
+    }
+
+    private boolean settleEasterOnGround(int index, int w, int h) {
+        float supportRadius = easterGroundSupportRadius(index);
+        if (y[index] < 1f - supportRadius / Math.max(1f, h)) return false;
+        float horizontalRadius = easterEllipseProjection(index, 1f, 0f);
+        float rx = horizontalRadius / Math.max(1f, w);
+        x[index] = Math.max(rx, Math.min(1f - rx, x[index]));
+        y[index] = 1f - supportRadius / Math.max(1f, h);
+        vyDpPerSec[index] = 0f;
+        settled[index] = true;
+        supportIndex[index] = -1;
+        return true;
     }
 
     // Preserve the existing three-argument entry point for Easter and Halloween.
