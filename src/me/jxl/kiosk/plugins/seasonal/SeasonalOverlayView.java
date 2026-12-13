@@ -544,14 +544,16 @@ final class SeasonalOverlayView extends View {
                     particleSpawnDelaySec[i] -= dt;
                     continue;
                 }
-                if (settled[i] && supportIndex[i] >= 0 && (!settled[supportIndex[i]] || (mode == SeasonMode.EASTER && easterRollSec[i] <= 0f))) {
+                // A supported egg wakes only when its actual support disappears
+                // or starts moving. Finishing its own roll animation is not a reason
+                // to launch it or inject random horizontal energy.
+                if (settled[i] && supportIndex[i] >= 0 && !settled[supportIndex[i]]) {
                     settled[i] = false;
                     easterSettled[i] = false;
                     supportIndex[i] = -2;
                     easterRestSec[i] = 0f;
                     easterRollSec[i] = 0f;
-                    vyDpPerSec[i] = Math.max(vyDpPerSec[i], 10f);
-                    vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * 8f;
+                    vyDpPerSec[i] = 0f;
                 }
                 if (mode != SeasonMode.BIRTHDAY || i >= birthdayBalloonCount
                         || (!balloonWaitForTop[i] && y[i] <= 1.02f)) ageSec[i] += dt;
@@ -600,78 +602,41 @@ final class SeasonalOverlayView extends View {
                                 applyEasterTravelSpin(i);
                                 vxDpPerSec[i] *= 0.12f;
                                 vyDpPerSec[i] = 0f;
-                                float eggRadius = effectiveRadiusPx(i);
-                                if (supportIndex[i] < 0) {
-                                    // Only ground-supported eggs rock onto their sides.
-                                    // Keep eggs resting on other eggs at their actual
-                                    // support height instead of snapping them to the floor.
-                                    easterRollDirection[i] = impactVx < 0f ? -1f : 1f;
-                                    easterRollStartX[i] = x[i];
-                                    float rollAngle = easterQualityPreset == 0 ? 72f + rng.nextFloat() * 18f
-                                        : (easterQualityPreset == 1 ? 28f + rng.nextFloat() * 12f
-                                        : (easterQualityPreset == 2 ? 38f + rng.nextFloat() * 12f
-                                        : (easterQualityPreset == 3 ? 22f + rng.nextFloat() * 10f
-                                        : 32f + rng.nextFloat() * 12f)));
-                                    easterTargetTilt[i] = easterRollDirection[i] * rollAngle;
-                                    easterRollSec[i] = easterQualityPreset == 0 ? 0.75f : 0.55f;
-                                    y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
-                                } else {
-                                    easterRollSec[i] = 0f;
-                                    // An egg landing on a stationary egg loses its
-                                    // spin through contact friction immediately.
+                                easterRollSec[i] = 0f;
+                                if (supportIndex[i] >= 0) {
+                                    // A stationary egg is a high-friction support:
+                                    // remove residual spin instead of letting the
+                                    // supported egg rotate independently.
                                     easterAngularVelocity[i] = 0f;
+                                } else {
+                                    // Ground contact preserves the actual impact angle.
+                                    // Rolling is driven only by incoming horizontal speed
+                                    // and then dissipates through ground friction.
+                                    applyEasterTravelSpin(i, impactVx * 0.12f);
                                 }
                             }
                         } else if (y[i] > 1.08f) {
                             resetParticle(i, false);
                         }
-                    } else if (easterRollSec[i] > 0f) {
-                        // Damped rotational spring: fall upright, roll past horizontal,
-                        // then rock back and settle exactly on the egg's long side.
-                        float rollStiffness = easterQualityPreset == 0 ? 38f
-                            : (easterQualityPreset == 1 ? 18f
-                            : (easterQualityPreset == 2 ? 24f
-                            : (easterQualityPreset == 3 ? 14f : 20f)));
-                        float rollDamping = easterQualityPreset == 0 ? 9.5f
-                            : (easterQualityPreset == 1 ? 11f
-                            : (easterQualityPreset == 2 ? 12f
-                            : (easterQualityPreset == 3 ? 13f : 12f)));
-                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * rollStiffness
-                            - easterAngularVelocity[i] * rollDamping;
-                        easterAngularVelocity[i] += angularAcceleration * dt;
+                    } else if (settled[i] && supportIndex[i] < 0) {
+                        // Ground-supported eggs can make a small physically driven
+                        // roll after impact. No target angle or artificial spring:
+                        // angular momentum decays under contact friction.
                         float previousTilt = easterTiltDeg[i];
                         easterTiltDeg[i] += easterAngularVelocity[i] * dt;
-                        float deltaRadians = (float) Math.toRadians(easterTiltDeg[i] - previousTilt);
+                        easterAngularVelocity[i] *= Math.max(0f, 1f - 7.5f * dt);
+                        vxDpPerSec[i] *= Math.max(0f, 1f - 4.0f * dt);
+                        x[i] += (vxDpPerSec[i] * density * dt) / Math.max(1f, w);
                         float eggRadius = effectiveRadiusPx(i);
-                        float rollTravelScale = easterQualityPreset == 0 ? 1f
-                            : (easterQualityPreset == 1 ? 0.12f
-                            : (easterQualityPreset == 2 ? 0.20f
-                            : (easterQualityPreset == 3 ? 0.08f : 0.16f)));
-                        float rollDeltaX = easterRollDirection[i] * eggRadius * deltaRadians * rollTravelScale;
-                        float maxTotalTravel = eggRadius * (easterQualityPreset == 0 ? 1f
-                            : (easterQualityPreset == 1 ? 0.10f
-                            : (easterQualityPreset == 2 ? 0.18f
-                            : (easterQualityPreset == 3 ? 0.06f : 0.14f))));
-                        float currentTravelPx = (x[i] - easterRollStartX[i]) * w;
-                        float remainingTravelPx = maxTotalTravel - Math.abs(currentTravelPx);
-                        if (remainingTravelPx <= 0f) rollDeltaX = 0f;
-                        else rollDeltaX = Math.max(-remainingTravelPx, Math.min(remainingTravelPx, rollDeltaX));
-                        x[i] += rollDeltaX / Math.max(1f, w);
-                        float angleRadians = (float) Math.toRadians(easterTiltDeg[i]);
-                        float supportRadius = (float) Math.sqrt(
+                        float angleRadians = (float)Math.toRadians(easterTiltDeg[i]);
+                        float supportRadius = (float)Math.sqrt(
                             Math.pow(1.15f * eggRadius * Math.sin(angleRadians), 2)
                             + Math.pow(0.85f * eggRadius * Math.cos(angleRadians), 2));
                         y[i] = 1f - supportRadius / Math.max(1f, h);
-                        if (Math.abs(easterTargetTilt[i] - easterTiltDeg[i]) < 0.35f
-                                && Math.abs(easterAngularVelocity[i]) < 1.0f) {
-                            easterTiltDeg[i] = easterTargetTilt[i];
+                        if (Math.abs(easterAngularVelocity[i]) < 0.8f
+                                && Math.abs(vxDpPerSec[i]) < 0.8f) {
                             easterAngularVelocity[i] = 0f;
-                            easterRollSec[i] = 0f;
-                            float settledAngle = (float) Math.toRadians(easterTiltDeg[i]);
-                            float settledSupport = (float) Math.sqrt(
-                                Math.pow(1.15f * eggRadius * Math.sin(settledAngle), 2)
-                                + Math.pow(0.85f * eggRadius * Math.cos(settledAngle), 2));
-                            y[i] = 1f - settledSupport / Math.max(1f, h);
+                            vxDpPerSec[i] = 0f;
                         }
                     }
                 } else if (mode == SeasonMode.BIRTHDAY && i < birthdayBalloonCount) {
