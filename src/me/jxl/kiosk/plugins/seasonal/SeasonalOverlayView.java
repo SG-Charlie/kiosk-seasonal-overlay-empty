@@ -654,9 +654,11 @@ final class SeasonalOverlayView extends View {
                     if (settled[i] && ageSec[i] >= lifeSec[i]) { resetParticle(i, false); continue; }
                     if (ageSec[i] >= lifeSec[i] && !settled[i]) { resetParticle(i, false); continue; }
                     if (shapeVariant[i] == 1) {
-                        // Bats fly freely in every direction, with gentle steering.
-                        x[i] += ((vxDpPerSec[i] + (float)Math.sin(timeSec * 2.7f + phase[i]) * 12f) * density * dt) / w;
-                        y[i] += ((vyDpPerSec[i] + (float)Math.cos(timeSec * 2.2f + phase[i]) * 10f) * density * dt) / h;
+                        // Broad, continuous banking arcs with a slower vertical bob.
+                        float turn = (float)Math.sin(timeSec * 0.72f + phase[i]);
+                        float glide = (float)Math.sin(timeSec * 1.35f + phase[i] * 0.73f);
+                        x[i] += ((vxDpPerSec[i] + turn * 15f) * density * dt) / w;
+                        y[i] += ((vyDpPerSec[i] * 0.55f + glide * 8f + (float)Math.sin(timeSec * 2.1f + phase[i]) * 2.5f) * density * dt) / h;
                     } else if (shapeVariant[i] == 2) {
                         // Ghosts drift horizontally with a slow vertical bob.
                         x[i] += ((vxDpPerSec[i] + sway * 5f) * density * dt) / w;
@@ -1447,20 +1449,7 @@ final class SeasonalOverlayView extends View {
 
             paint.setColor(prev);
         } else if (variant == 1) {
-            shapePath.reset();
-            float flap = (float) Math.sin(timeSec * 8f + phase[idx]) * r * 0.35f;
-            shapePath.moveTo(px, py - r * 0.35f);
-            shapePath.lineTo(px + r * 0.65f, py - r * 0.9f + flap);
-            shapePath.lineTo(px + r * 1.45f, py - r * 0.2f + flap);
-            shapePath.lineTo(px + r * 0.85f, py + r * 0.25f);
-            shapePath.lineTo(px + r * 0.45f, py + r * 0.1f);
-            shapePath.lineTo(px, py + r * 0.55f);
-            shapePath.lineTo(px - r * 0.45f, py + r * 0.1f);
-            shapePath.lineTo(px - r * 0.85f, py + r * 0.25f);
-            shapePath.lineTo(px - r * 1.45f, py - r * 0.2f + flap);
-            shapePath.lineTo(px - r * 0.65f, py - r * 0.9f + flap);
-            shapePath.close();
-            canvas.drawPath(shapePath, paint);
+            drawDetailedBat(canvas, idx, px, py, r, timeSec);
             
         } else {
             shapePath.reset();
@@ -1473,6 +1462,79 @@ final class SeasonalOverlayView extends View {
             shapePath.close();
             canvas.drawPath(shapePath, paint);
         }
+    }
+
+    private void drawDetailedBat(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
+        int bodyColor = paint.getColor();
+        float flapPhase = timeSec * 11.5f + phase[idx];
+        float flap = (float)Math.sin(flapPhase);
+        // Each wing rotates from its shoulder; the membrane also flexes at the wrist.
+        float lift = flap * 48f;
+        float fold = (1f - flap) * 13f;
+        canvas.save();
+        canvas.scale(vxDpPerSec[idx] < 0f ? -1f : 1f, 1f, px, py);
+
+        canvas.save();
+        canvas.rotate(-lift - fold, px - r * 0.22f, py - r * 0.10f);
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.22f, py - r * 0.10f);
+        shapePath.cubicTo(px - r * 0.52f, py - r * 0.55f, px - r * 0.92f, py - r * 1.05f, px - r * 1.48f, py - r * 0.92f);
+        shapePath.lineTo(px - r * 1.24f, py - r * 0.48f);
+        shapePath.quadTo(px - r * 1.08f, py - r * 0.18f, px - r * 0.88f, py - r * 0.48f);
+        shapePath.quadTo(px - r * 0.75f, py - r * 0.05f, px - r * 0.56f, py - r * 0.34f);
+        shapePath.quadTo(px - r * 0.43f, py + r * 0.04f, px - r * 0.22f, py - r * 0.10f);
+        shapePath.close();
+        paint.setColor(Color.rgb(30, 24, 42));
+        canvas.drawPath(shapePath, paint);
+        accentPaint.setColor(Color.argb(115, 115, 91, 145));
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeWidth(Math.max(0.8f, r * 0.035f));
+        canvas.drawLine(px - r * 0.28f, py - r * 0.12f, px - r * 1.40f, py - r * 0.86f, accentPaint);
+        canvas.drawLine(px - r * 0.34f, py - r * 0.08f, px - r * 1.20f, py - r * 0.50f, accentPaint);
+        canvas.restore();
+
+        canvas.save();
+        canvas.rotate(lift + fold, px + r * 0.22f, py - r * 0.10f);
+        shapePath.reset();
+        shapePath.moveTo(px + r * 0.22f, py - r * 0.10f);
+        shapePath.cubicTo(px + r * 0.52f, py - r * 0.55f, px + r * 0.92f, py - r * 1.05f, px + r * 1.48f, py - r * 0.92f);
+        shapePath.lineTo(px + r * 1.24f, py - r * 0.48f);
+        shapePath.quadTo(px + r * 1.08f, py - r * 0.18f, px + r * 0.88f, py - r * 0.48f);
+        shapePath.quadTo(px + r * 0.75f, py - r * 0.05f, px + r * 0.56f, py - r * 0.34f);
+        shapePath.quadTo(px + r * 0.43f, py + r * 0.04f, px + r * 0.22f, py - r * 0.10f);
+        shapePath.close();
+        paint.setColor(Color.rgb(30, 24, 42));
+        canvas.drawPath(shapePath, paint);
+        accentPaint.setColor(Color.argb(115, 115, 91, 145));
+        accentPaint.setStyle(Paint.Style.STROKE);
+        accentPaint.setStrokeWidth(Math.max(0.8f, r * 0.035f));
+        canvas.drawLine(px + r * 0.28f, py - r * 0.12f, px + r * 1.40f, py - r * 0.86f, accentPaint);
+        canvas.drawLine(px + r * 0.34f, py - r * 0.08f, px + r * 1.20f, py - r * 0.50f, accentPaint);
+        canvas.restore();
+
+        // Compact body, pointed ears, muzzle and eyes remain stable as the wings flap.
+        paint.setColor(bodyColor);
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.25f, py - r * 0.48f);
+        shapePath.lineTo(px - r * 0.38f, py - r * 0.92f);
+        shapePath.lineTo(px - r * 0.06f, py - r * 0.70f);
+        shapePath.quadTo(px, py - r * 0.78f, px + r * 0.06f, py - r * 0.70f);
+        shapePath.lineTo(px + r * 0.38f, py - r * 0.92f);
+        shapePath.lineTo(px + r * 0.25f, py - r * 0.48f);
+        shapePath.quadTo(px + r * 0.38f, py + r * 0.12f, px, py + r * 0.58f);
+        shapePath.quadTo(px - r * 0.38f, py + r * 0.12f, px - r * 0.25f, py - r * 0.48f);
+        shapePath.close();
+        canvas.drawPath(shapePath, paint);
+        paint.setColor(Color.rgb(245, 185, 70));
+        canvas.drawCircle(px - r * 0.13f, py - r * 0.40f, Math.max(0.8f, r * 0.055f), paint);
+        canvas.drawCircle(px + r * 0.13f, py - r * 0.40f, Math.max(0.8f, r * 0.055f), paint);
+        paint.setColor(bodyColor);
+        shapePath.reset();
+        shapePath.moveTo(px - r * 0.12f, py + r * 0.42f);
+        shapePath.quadTo(px, py + r * 0.70f, px + r * 0.12f, py + r * 0.42f);
+        canvas.drawPath(shapePath, paint);
+        accentPaint.setStyle(Paint.Style.FILL);
+        canvas.restore();
     }
 
     private void drawEasterEgg(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
