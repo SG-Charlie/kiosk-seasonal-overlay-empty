@@ -565,7 +565,9 @@ final class SeasonalOverlayView extends View {
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
                         float impactSpeed = Math.abs(vyDpPerSec[i]);
-                        boolean landed = landingPileEnabled && settleOnPile(i, w, h, 1.8f);
+                        boolean landed = landingPileEnabled && (easterQualityPreset == 0
+                            ? settleOnBottomScatter(i, w, h)
+                            : settleOnPile(i, w, h, 1.8f));
                         if (landed) {
                             // Let impact energy decide whether the egg rebounds. Each
                             // collision naturally loses energy instead of using a fixed
