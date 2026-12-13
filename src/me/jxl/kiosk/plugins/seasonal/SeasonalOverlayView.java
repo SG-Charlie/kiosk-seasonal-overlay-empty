@@ -123,6 +123,7 @@ final class SeasonalOverlayView extends View {
     private final float[] easterTiltDeg = new float[PARTICLE_COUNT];
     private final float[] easterRollSec = new float[PARTICLE_COUNT];
     private final float[] easterAngularVelocity = new float[PARTICLE_COUNT];
+    private final float[] easterSpinFriction = new float[PARTICLE_COUNT];
     private final float[] easterTargetTilt = new float[PARTICLE_COUNT];
     private final float[] easterRollDirection = new float[PARTICLE_COUNT];
     private final int[] easterBounceCount = new int[PARTICLE_COUNT];
@@ -219,7 +220,8 @@ final class SeasonalOverlayView extends View {
         easterSpawnDelaySec[i] = 0f;
         easterTiltDeg[i] = 0f;
         easterRollSec[i] = 0f;
-        easterAngularVelocity[i] = 0f;
+        easterAngularVelocity[i] = (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 150f : 85f);
+        easterSpinFriction[i] = 1.8f + rng.nextFloat() * 1.8f;
         easterTargetTilt[i] = 90f;
         easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
         easterBounceCount[i] = 0;
@@ -548,33 +550,38 @@ final class SeasonalOverlayView extends View {
                     if (!settled[i]) {
                         vyDpPerSec[i] += 185f * fallSpeedScale * dt;
                         vxDpPerSec[i] *= (1f - 0.28f * dt);
+                        easterTiltDeg[i] += easterAngularVelocity[i] * dt;
+                        easterAngularVelocity[i] *= Math.max(0f, 1f - easterSpinFriction[i] * 0.12f * dt);
                         x[i] += (vxDpPerSec[i] * density * dt) / w;
                         y[i] += (vyDpPerSec[i] * density * dt) / h;
+                        float impactSpeed = Math.abs(vyDpPerSec[i]);
                         boolean landed = landingPileEnabled && (easterQualityPreset >= 2
                             ? settleOnPile(i, w, h, 1.8f)
                             : settleOnBottomScatter(i, w, h));
                         if (landed) {
-                            int bounceLimit = easterQualityPreset == 0 ? 0 : (easterQualityPreset == 1 ? 1 : (easterQualityPreset == 2 ? 2 : 3));
-                            if (easterBounceCount[i] < bounceLimit) {
-                                easterBounceCount[i]++;
+                            // Let impact energy decide whether the egg rebounds. Each
+                            // collision naturally loses energy instead of using a fixed
+                            // preset-specific number of bounces.
+                            float restitution = easterQualityPreset == 0 ? 0.08f
+                                : (easterQualityPreset == 1 ? 0.15f
+                                : (easterQualityPreset == 2 ? 0.24f : 0.32f));
+                            float reboundSpeed = impactSpeed * restitution;
+                            if (reboundSpeed > (easterQualityPreset == 0 ? 24f : 15f)) {
                                 settled[i] = false;
                                 easterSettled[i] = false;
                                 supportIndex[i] = -2;
-                                float restitution = easterQualityPreset == 1 ? 0.16f : (easterQualityPreset == 2 ? 0.27f : 0.36f);
-                                float impact = Math.max(18f, Math.abs(vyDpPerSec[i]));
-                                vyDpPerSec[i] = -impact * restitution;
-                                vxDpPerSec[i] += (rng.nextFloat() - 0.5f) * (easterQualityPreset == 3 ? 14f : 7f);
-                                easterTiltDeg[i] = 0f;
+                                vyDpPerSec[i] = -reboundSpeed;
+                                vxDpPerSec[i] += easterAngularVelocity[i] * 0.035f
+                                    + (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 10f : 5f);
+                                easterAngularVelocity[i] += (rng.nextFloat() - 0.5f) * (easterQualityPreset >= 2 ? 95f : 45f);
                                 easterRollSec[i] = 0f;
                             } else {
                                 easterSettled[i] = true;
                                 lifeSec[i] = ageSec[i] + (7f + rng.nextFloat() * 7f) * lifetimeScale;
-                                easterTiltDeg[i] = 0f;
-                                easterRollDirection[i] = rng.nextBoolean() ? 1f : -1f;
-                                easterTargetTilt[i] = easterRollDirection[i] * (90f + rng.nextFloat() * 10f);
-                                easterAngularVelocity[i] = 0f;
-                                easterRollSec[i] = easterQualityPreset >= 2 ? 1.35f : 1f;
-                                vxDpPerSec[i] = 0f;
+                                easterRollDirection[i] = vxDpPerSec[i] < 0f ? -1f : 1f;
+                                easterTargetTilt[i] = easterRollDirection[i] * (72f + rng.nextFloat() * 18f);
+                                easterRollSec[i] = easterQualityPreset >= 2 ? 1.45f : 1.1f;
+                                vxDpPerSec[i] *= 0.35f;
                                 float eggRadius = effectiveRadiusPx(i);
                                 y[i] = 1f - (eggRadius * 1.15f) / Math.max(1f, h);
                             }
@@ -584,8 +591,8 @@ final class SeasonalOverlayView extends View {
                     } else if (easterRollSec[i] > 0f) {
                         // Damped rotational spring: fall upright, roll past horizontal,
                         // then rock back and settle exactly on the egg's long side.
-                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * 48f
-                            - easterAngularVelocity[i] * 11f;
+                        float angularAcceleration = (easterTargetTilt[i] - easterTiltDeg[i]) * 38f
+                            - easterAngularVelocity[i] * 9.5f;
                         easterAngularVelocity[i] += angularAcceleration * dt;
                         float previousTilt = easterTiltDeg[i];
                         easterTiltDeg[i] += easterAngularVelocity[i] * dt;
@@ -793,10 +800,72 @@ final class SeasonalOverlayView extends View {
             }
         }
 
+        if (mode == SeasonMode.EASTER) resolveEasterEggCollisions(w, h);
+
         long elapsed = SystemClock.uptimeMillis() - now;
         long delay = Math.max(0L, FRAME_MIN_MS - elapsed);
         if (delay == 0L) postInvalidateOnAnimation();
         else postInvalidateDelayed(delay);
+    }
+
+    // Resolve egg-to-egg contacts after integration. The small active egg count
+    // keeps this O(n^2) solver inexpensive, while allowing a fresh impact to
+    // nudge and wake eggs that were already resting in the pile.
+    private void resolveEasterEggCollisions(int w, int h) {
+        if (!landingPileEnabled || mode != SeasonMode.EASTER) return;
+        float restitution = easterQualityPreset == 0 ? 0.04f
+            : (easterQualityPreset == 1 ? 0.10f
+            : (easterQualityPreset == 2 ? 0.18f : 0.26f));
+        for (int i = 0; i < activeParticleCount; i++) {
+            if (easterSpawnDelaySec[i] > 0f || particleSpawnDelaySec[i] > 0f) continue;
+            float ri = effectiveRadiusPx(i) * 0.73f;
+            for (int j = i + 1; j < activeParticleCount; j++) {
+                if (easterSpawnDelaySec[j] > 0f || particleSpawnDelaySec[j] > 0f) continue;
+                float rj = effectiveRadiusPx(j) * 0.73f;
+                float dx = (x[j] - x[i]) * w;
+                float dy = (y[j] - y[i]) * h;
+                float minDistance = ri + rj;
+                float distanceSquared = dx * dx + dy * dy;
+                if (distanceSquared >= minDistance * minDistance || distanceSquared < 0.001f) continue;
+                float distance = (float) Math.sqrt(distanceSquared);
+                float nx = dx / distance;
+                float ny = dy / distance;
+                float overlap = minDistance - distance;
+                boolean fixedI = settled[i] && easterRollSec[i] <= 0f;
+                boolean fixedJ = settled[j] && easterRollSec[j] <= 0f;
+                float invI = fixedI ? 0.12f : 1f;
+                float invJ = fixedJ ? 0.12f : 1f;
+                float invTotal = invI + invJ;
+                x[i] -= nx * overlap * invI / invTotal / w;
+                y[i] -= ny * overlap * invI / invTotal / h;
+                x[j] += nx * overlap * invJ / invTotal / w;
+                y[j] += ny * overlap * invJ / invTotal / h;
+                float relativeX = vxDpPerSec[j] - vxDpPerSec[i];
+                float relativeY = vyDpPerSec[j] - vyDpPerSec[i];
+                float closingSpeed = relativeX * nx + relativeY * ny;
+                if (closingSpeed < 0f) {
+                    float impulse = -(1f + restitution) * closingSpeed / invTotal;
+                    float impulseX = impulse * nx;
+                    float impulseY = impulse * ny;
+                    vxDpPerSec[i] -= impulseX * invI;
+                    vyDpPerSec[i] -= impulseY * invI;
+                    vxDpPerSec[j] += impulseX * invJ;
+                    vyDpPerSec[j] += impulseY * invJ;
+                    float tangentSpeed = relativeX * -ny + relativeY * nx;
+                    float spinKick = tangentSpeed * (easterQualityPreset >= 2 ? 0.42f : 0.20f);
+                    easterAngularVelocity[i] -= spinKick * invI;
+                    easterAngularVelocity[j] += spinKick * invJ;
+                    if (fixedI && Math.abs(impulse) > 10f) {
+                        settled[i] = false; easterSettled[i] = false;
+                        supportIndex[i] = -2; easterRollSec[i] = 0f;
+                    }
+                    if (fixedJ && Math.abs(impulse) > 10f) {
+                        settled[j] = false; easterSettled[j] = false;
+                        supportIndex[j] = -2; easterRollSec[j] = 0f;
+                    }
+                }
+            }
+        }
     }
 
     // Preserve the existing three-argument entry point for Easter and Halloween.
@@ -1224,7 +1293,7 @@ final class SeasonalOverlayView extends View {
 
     private void drawEasterEgg(Canvas canvas, int idx, float px, float py, float r, float timeSec) {
         canvas.save();
-        float eggAngle = easterSettled[idx] ? easterTiltDeg[idx] : 0f;
+        float eggAngle = easterTiltDeg[idx];
         float angleRadians = (float) Math.toRadians(eggAngle);
         float supportRadius = (float) Math.sqrt(
             Math.pow(1.15f * r * Math.sin(angleRadians), 2)
